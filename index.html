@@ -1,0 +1,2351 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Client Intel Hub — IBM Storage</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --surface: #f4f4f4;
+  --surface2: #e8e8e8;
+  --border: #e0e0e0;
+  --text: #161616;
+  --text-muted: #525252;
+  --text-subtle: #8d8d8d;
+  --accent: #0f62fe;
+  --accent-hover: #0353e9;
+  --accent-light: #edf5ff;
+  --success: #198038;
+  --success-light: #defbe6;
+  --warning: #f1c21b;
+  --warning-light: #fdf6dd;
+  --danger: #da1e28;
+  --danger-light: #fff1f1;
+  --purple: #6929c4;
+  --purple-light: #f6f2ff;
+  --teal: #007d79;
+  --teal-light: #d9fbfb;
+  --orange: #8a3800;
+  --orange-light: #fff2e8;
+  --sidebar-bg: #161616;
+  --sidebar-text: #f4f4f4;
+  --sidebar-muted: #a8a8a8;
+  --sidebar-active: #0f62fe;
+  --sidebar-hover: #262626;
+  --header-bg: #0f62fe;
+  --card-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  --radius: 4px;
+  --font: -apple-system, "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", "Courier New", monospace;
+}
+[data-theme="dark"] {
+  --bg: #161616;
+  --surface: #262626;
+  --surface2: #393939;
+  --border: #393939;
+  --text: #f4f4f4;
+  --text-muted: #c6c6c6;
+  --text-subtle: #8d8d8d;
+  --accent-light: #001d6c;
+  --success-light: #022d0d;
+  --warning-light: #2c2305;
+  --danger-light: #2d0709;
+  --purple-light: #1c0f30;
+  --teal-light: #021a1a;
+  --orange-light: #1e0a00;
+  --sidebar-bg: #0a0a0a;
+  --sidebar-hover: #1c1c1c;
+  --card-shadow: 0 1px 3px rgba(0,0,0,0.4);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 14px; scroll-behavior: smooth; }
+body { font-family: var(--font); background: var(--bg); color: var(--text); display: flex; flex-direction: column; min-height: 100vh; line-height: 1.6; }
+
+/* ── TOP HEADER ── */
+.top-header {
+  background: var(--header-bg);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  height: 48px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  flex-shrink: 0;
+}
+.top-header-left { display: flex; align-items: center; gap: 16px; }
+.ibm-logo { font-size: 20px; font-weight: 700; letter-spacing: -0.5px; color: #fff; }
+.app-title { font-size: 14px; font-weight: 400; color: rgba(255,255,255,0.8); padding-left: 16px; border-left: 1px solid rgba(255,255,255,0.3); }
+.top-header-right { display: flex; align-items: center; gap: 12px; }
+.header-btn {
+  background: rgba(255,255,255,0.15);
+  border: 1px solid rgba(255,255,255,0.25);
+  color: #fff;
+  padding: 4px 12px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-size: 13px;
+  font-family: var(--font);
+  transition: background 0.15s;
+}
+.header-btn:hover { background: rgba(255,255,255,0.25); }
+.theme-toggle { background: none; border: none; color: #fff; cursor: pointer; font-size: 16px; padding: 4px; opacity: 0.8; }
+.theme-toggle:hover { opacity: 1; }
+.badge-alert {
+  background: #da1e28;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 10px;
+  margin-left: -6px;
+  margin-top: -8px;
+  vertical-align: top;
+}
+
+/* ── LAYOUT ── */
+.app-layout { display: flex; flex: 1; overflow: hidden; height: calc(100vh - 48px); }
+
+/* ── SIDEBAR ── */
+.sidebar {
+  width: 220px;
+  background: var(--sidebar-bg);
+  color: var(--sidebar-text);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  flex-shrink: 0;
+  border-right: 1px solid #333;
+}
+.sidebar-section-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--sidebar-muted);
+  padding: 20px 16px 6px;
+}
+.sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--sidebar-muted);
+  border-left: 3px solid transparent;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.sidebar-item:hover { background: var(--sidebar-hover); color: var(--sidebar-text); }
+.sidebar-item.active { background: var(--sidebar-hover); color: #fff; border-left-color: var(--sidebar-active); }
+.sidebar-item .icon { font-size: 15px; width: 18px; text-align: center; flex-shrink: 0; }
+.sidebar-bottom { margin-top: auto; padding: 16px; border-top: 1px solid #333; }
+.sidebar-user { font-size: 12px; color: var(--sidebar-muted); }
+.sidebar-user strong { color: var(--sidebar-text); display: block; font-size: 13px; }
+
+/* ── MAIN CONTENT ── */
+.main-content {
+  flex: 1;
+  overflow-y: auto;
+  background: var(--bg);
+}
+.view { display: none; padding: 24px; }
+.view.active { display: block; }
+
+/* ── SEARCH BAR ── */
+.search-bar-wrap {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.search-input {
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 14px;
+  font-size: 14px;
+  font-family: var(--font);
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.15s;
+}
+.search-input:focus { border-color: var(--accent); }
+.search-btn {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  padding: 8px 20px;
+  font-size: 14px;
+  font-family: var(--font);
+  cursor: pointer;
+  font-weight: 500;
+  transition: background 0.15s;
+}
+.search-btn:hover { background: var(--accent-hover); }
+.filter-select {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--text);
+  font-family: var(--font);
+  cursor: pointer;
+}
+
+/* ── PAGE HEADER ── */
+.page-header { margin-bottom: 24px; }
+.page-header h1 { font-size: 20px; font-weight: 600; color: var(--text); }
+.page-header p { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+.breadcrumb { font-size: 12px; color: var(--text-subtle); margin-bottom: 6px; }
+.breadcrumb span { color: var(--text-muted); }
+
+/* ── CARDS ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: var(--card-shadow);
+}
+.card-title {
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card-title .dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+.card h2 { font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+.card p { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+
+/* ── GRID LAYOUTS ── */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.grid-auto { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+.col-span-2 { grid-column: span 2; }
+.col-span-3 { grid-column: span 3; }
+
+/* ── COMPANY HEADER CARD ── */
+.company-hero {
+  background: linear-gradient(135deg, var(--surface) 0%, var(--bg) 100%);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+.company-logo-box {
+  width: 72px;
+  height: 72px;
+  border-radius: 8px;
+  background: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+  letter-spacing: -1px;
+}
+.company-info { flex: 1; }
+.company-name { font-size: 24px; font-weight: 700; color: var(--text); }
+.company-meta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+.meta-tag {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--text-muted);
+  background: var(--surface2);
+  padding: 3px 10px;
+  border-radius: 20px;
+}
+.company-desc { font-size: 13px; color: var(--text-muted); margin-top: 10px; line-height: 1.6; max-width: 700px; }
+.company-actions { display: flex; gap: 8px; margin-top: 14px; }
+.btn { padding: 7px 16px; border-radius: var(--radius); font-size: 13px; font-family: var(--font); cursor: pointer; font-weight: 500; border: none; transition: all 0.15s; }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+.btn-secondary:hover { background: var(--border); }
+.btn-ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+.btn-ghost:hover { background: var(--accent-light); }
+
+/* ── SCORE WIDGETS ── */
+.score-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  text-align: center;
+}
+.score-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 8px; }
+.score-value { font-size: 36px; font-weight: 700; line-height: 1; }
+.score-sub { font-size: 11px; color: var(--text-subtle); margin-top: 4px; }
+.score-bar { height: 4px; border-radius: 2px; background: var(--border); margin-top: 10px; overflow: hidden; }
+.score-fill { height: 100%; border-radius: 2px; transition: width 0.5s; }
+.color-green { color: var(--success); }
+.color-blue { color: var(--accent); }
+.color-purple { color: var(--purple); }
+.color-orange { color: #f57c00; }
+.color-red { color: var(--danger); }
+.fill-green { background: var(--success); }
+.fill-blue { background: var(--accent); }
+.fill-purple { background: var(--purple); }
+.fill-orange { background: #f57c00; }
+.fill-red { background: var(--danger); }
+
+/* ── KPI ROW ── */
+.kpi-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+.kpi-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  flex: 1;
+  min-width: 140px;
+}
+.kpi-label { font-size: 11px; color: var(--text-subtle); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+.kpi-value { font-size: 20px; font-weight: 700; color: var(--text); }
+.kpi-delta { font-size: 11px; color: var(--success); margin-top: 2px; }
+.kpi-delta.down { color: var(--danger); }
+
+/* ── TAGS & BADGES ── */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 3px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.tag-blue { background: var(--accent-light); color: var(--accent); }
+.tag-green { background: var(--success-light); color: var(--success); }
+.tag-warning { background: var(--warning-light); color: #744a00; }
+.tag-danger { background: var(--danger-light); color: var(--danger); }
+.tag-purple { background: var(--purple-light); color: var(--purple); }
+.tag-teal { background: var(--teal-light); color: var(--teal); }
+.tag-orange { background: var(--orange-light); color: #c24600; }
+.tag-gray { background: var(--surface2); color: var(--text-muted); }
+
+/* ── NEWS ITEMS ── */
+.news-item {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+.news-item:last-child { border-bottom: none; padding-bottom: 0; }
+.news-headline { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 4px; line-height: 1.4; }
+.news-meta { font-size: 11px; color: var(--text-subtle); margin-bottom: 6px; display: flex; gap: 10px; align-items: center; }
+.news-summary { font-size: 12px; color: var(--text-muted); line-height: 1.55; }
+.news-ibm-insight {
+  margin-top: 8px;
+  padding: 8px 12px;
+  background: var(--accent-light);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  font-size: 12px;
+  color: var(--accent);
+  font-style: italic;
+}
+
+/* ── TALKING POINTS ── */
+.talking-point {
+  display: flex;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  align-items: flex-start;
+}
+.talking-point:last-child { border-bottom: none; }
+.tp-num {
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.tp-content h4 { font-size: 13px; font-weight: 600; color: var(--text); }
+.tp-content p { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+/* ── DISCOVERY QUESTIONS ── */
+.dq-item {
+  display: flex;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  align-items: flex-start;
+}
+.dq-item:last-child { border-bottom: none; }
+.dq-icon { font-size: 15px; flex-shrink: 0; margin-top: 1px; }
+.dq-text { font-size: 13px; color: var(--text); line-height: 1.5; }
+
+/* ── TIMELINE ── */
+.timeline-bar {
+  height: 40px;
+  background: var(--surface2);
+  border-radius: var(--radius);
+  position: relative;
+  margin: 16px 0;
+  overflow: hidden;
+  display: flex;
+}
+.tl-segment {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #fff;
+  position: relative;
+  transition: opacity 0.2s;
+}
+.tl-segment:hover { opacity: 0.85; }
+.tl-planning { background: var(--purple); }
+.tl-approval { background: var(--accent); }
+.tl-purchasing { background: var(--success); }
+.tl-yearend { background: var(--danger); }
+.tl-marker {
+  position: absolute;
+  top: -8px;
+  width: 2px;
+  height: calc(100% + 16px);
+  background: #f1c21b;
+  z-index: 2;
+}
+.tl-marker::after {
+  content: "TODAY";
+  position: absolute;
+  top: -16px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 9px;
+  font-weight: 700;
+  color: #744a00;
+  background: #f1c21b;
+  padding: 1px 4px;
+  border-radius: 2px;
+  white-space: nowrap;
+}
+.timeline-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-subtle); margin-top: 4px; }
+
+/* ── CHECKLIST ── */
+.checklist-item {
+  display: flex;
+  gap: 10px;
+  padding: 8px 0;
+  align-items: flex-start;
+  border-bottom: 1px solid var(--border);
+}
+.checklist-item:last-child { border-bottom: none; }
+.check-box {
+  width: 18px; height: 18px;
+  border: 2px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg);
+  cursor: pointer;
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px;
+  color: var(--success);
+  margin-top: 2px;
+  transition: all 0.15s;
+}
+.check-box.checked { background: var(--success); border-color: var(--success); color: #fff; }
+.check-text { font-size: 13px; color: var(--text); line-height: 1.5; }
+.check-text.done { text-decoration: line-through; color: var(--text-subtle); }
+
+/* ── COUNTDOWN ── */
+.countdown-widget {
+  text-align: center;
+  padding: 10px 0;
+}
+.countdown-num { font-size: 48px; font-weight: 700; color: var(--accent); line-height: 1; font-variant-numeric: tabular-nums; }
+.countdown-label { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+.countdown-meeting { font-size: 14px; font-weight: 600; color: var(--text); margin-top: 8px; }
+.countdown-time { font-size: 12px; color: var(--text-subtle); margin-top: 2px; }
+
+/* ── AI COPILOT ── */
+.copilot-chat {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  height: 480px;
+}
+.chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.chat-msg { display: flex; gap: 10px; align-items: flex-start; }
+.chat-msg.user { flex-direction: row-reverse; }
+.chat-avatar {
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.avatar-ai { background: var(--accent); color: #fff; }
+.avatar-user { background: var(--surface2); color: var(--text-muted); }
+.chat-bubble {
+  max-width: 75%;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.bubble-ai { background: var(--bg); border: 1px solid var(--border); color: var(--text); }
+.bubble-user { background: var(--accent); color: #fff; }
+.chat-input-row {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid var(--border);
+}
+.chat-input {
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+  font-size: 13px;
+  font-family: var(--font);
+  color: var(--text);
+  outline: none;
+  resize: none;
+  height: 38px;
+}
+.chat-input:focus { border-color: var(--accent); }
+.chat-send { background: var(--accent); color: #fff; border: none; border-radius: var(--radius); padding: 8px 14px; cursor: pointer; font-size: 16px; }
+.chat-suggestions { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px 0; }
+.chat-pill {
+  font-size: 11px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  cursor: pointer;
+  background: var(--accent-light);
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.chat-pill:hover { background: var(--accent); color: #fff; }
+
+/* ── ALERT ITEMS ── */
+.alert-item {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--radius);
+  margin-bottom: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  align-items: flex-start;
+}
+.alert-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+.alert-content h4 { font-size: 13px; font-weight: 600; color: var(--text); }
+.alert-content p { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.alert-time { font-size: 11px; color: var(--text-subtle); margin-top: 4px; }
+.alert-item.urgent { border-color: var(--danger); background: var(--danger-light); }
+.alert-item.warning { border-color: var(--warning); background: var(--warning-light); }
+.alert-item.info { border-color: var(--accent); background: var(--accent-light); }
+
+/* ── SOLUTION CARDS ── */
+.solution-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  border-top: 3px solid var(--accent);
+}
+.solution-name { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+.solution-tagline { font-size: 12px; color: var(--text-muted); margin-bottom: 10px; }
+.solution-fit { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.fit-label { font-size: 11px; color: var(--text-subtle); }
+.fit-bar { flex: 1; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.fit-fill { height: 100%; border-radius: 2px; background: var(--success); }
+.fit-pct { font-size: 11px; font-weight: 700; color: var(--success); min-width: 28px; text-align: right; }
+
+/* ── SECTION DIVIDER ── */
+.section-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 24px 0;
+}
+
+/* ── TABLE ── */
+.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.data-table th { text-align: left; padding: 10px 12px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); border-bottom: 2px solid var(--border); background: var(--surface); }
+.data-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: top; }
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr:hover td { background: var(--surface); }
+
+/* ── PROGRESS RING ── */
+.ring-wrap { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 6px; }
+.ring-wrap svg { transform: rotate(-90deg); }
+.ring-track { fill: none; stroke: var(--border); stroke-width: 6; }
+.ring-fill { fill: none; stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset 0.6s ease; }
+
+/* ── EXECUTIVE SUMMARY ── */
+.exec-highlight {
+  border-left: 4px solid var(--accent);
+  padding: 12px 16px;
+  background: var(--accent-light);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  font-size: 14px;
+  font-style: italic;
+  color: var(--text);
+  line-height: 1.65;
+  margin: 16px 0;
+}
+.value-hypo {
+  background: var(--purple-light);
+  border: 1px solid #c5b3e6;
+  border-radius: var(--radius);
+  padding: 16px;
+  margin: 12px 0;
+}
+.value-hypo h4 { color: var(--purple); font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+.value-hypo p { font-size: 13px; color: var(--text); line-height: 1.6; }
+
+/* ── CUSTOMER CARDS (homepage list) ── */
+.customer-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.customer-card:hover { border-color: var(--accent); box-shadow: 0 2px 8px rgba(15,98,254,0.1); }
+.cust-logo { width: 44px; height: 44px; border-radius: 6px; background: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; color: #fff; flex-shrink: 0; }
+.cust-info { flex: 1; min-width: 0; }
+.cust-name { font-size: 14px; font-weight: 600; color: var(--text); }
+.cust-sub { font-size: 12px; color: var(--text-muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cust-tags { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.cust-meta { text-align: right; flex-shrink: 0; }
+.cust-score { font-size: 20px; font-weight: 700; color: var(--success); }
+.cust-meeting { font-size: 11px; color: var(--text-subtle); margin-top: 2px; }
+
+/* ── BUDGET WIDGET ── */
+.budget-signal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+.budget-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.budget-row:last-child { border-bottom: none; }
+.budget-key { font-size: 12px; color: var(--text-muted); }
+.budget-val { font-size: 13px; font-weight: 600; color: var(--text); }
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 20px;
+}
+.status-pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.6; }
+.pill-green { background: var(--success-light); color: var(--success); }
+.pill-blue { background: var(--accent-light); color: var(--accent); }
+.pill-orange { background: var(--orange-light); color: #c24600; }
+.pill-purple { background: var(--purple-light); color: var(--purple); }
+.pill-red { background: var(--danger-light); color: var(--danger); }
+.pill-gray { background: var(--surface2); color: var(--text-muted); }
+
+/* ── 2-MIN BRIEFING ── */
+.briefing-box {
+  background: var(--surface);
+  border: 2px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 24px;
+}
+.briefing-box h2 { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+.briefing-section { margin-bottom: 14px; }
+.briefing-section strong { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); display: block; margin-bottom: 4px; }
+.briefing-section p { font-size: 14px; color: var(--text); line-height: 1.6; }
+
+/* ── STAKEHOLDER ── */
+.stakeholder-card {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.stakeholder-card:last-child { border-bottom: none; }
+.sh-avatar {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: var(--purple);
+  color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.sh-info h4 { font-size: 13px; font-weight: 600; color: var(--text); }
+.sh-info p { font-size: 12px; color: var(--text-muted); }
+.sh-note { font-size: 11px; color: var(--text-subtle); margin-top: 3px; font-style: italic; }
+
+/* ── OPPORTUNITY HYPOTHESES ── */
+.opp-hypo {
+  padding: 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  margin-bottom: 8px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.opp-icon { font-size: 18px; flex-shrink: 0; }
+.opp-text h4 { font-size: 13px; font-weight: 600; color: var(--text); }
+.opp-text p { font-size: 12px; color: var(--text-muted); margin-top: 2px; line-height: 1.5; }
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-subtle); }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 900px) {
+  .sidebar { width: 180px; }
+  .grid-4 { grid-template-columns: repeat(2,1fr); }
+  .grid-3 { grid-template-columns: repeat(2,1fr); }
+}
+@media (max-width: 650px) {
+  .sidebar { display: none; }
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .col-span-2, .col-span-3 { grid-column: span 1; }
+  .kpi-row { flex-direction: column; }
+}
+
+/* ── DIVIDER LABEL ── */
+.divider-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 24px 0 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.divider-label::before, .divider-label::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* ── TOOLTIP ── */
+.tooltip-wrap { position: relative; display: inline-flex; }
+.tooltip-wrap:hover .tooltip-box { display: block; }
+.tooltip-box {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #161616;
+  color: #f4f4f4;
+  font-size: 11px;
+  padding: 5px 9px;
+  border-radius: 3px;
+  white-space: nowrap;
+  z-index: 50;
+  pointer-events: none;
+}
+
+/* ── VERTICAL TABS ── */
+.vtabs { display: flex; gap: 16px; }
+.vtab-nav { display: flex; flex-direction: column; gap: 2px; min-width: 160px; }
+.vtab-item {
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  font-size: 13px;
+  cursor: pointer;
+  color: var(--text-muted);
+  border: 1px solid transparent;
+  transition: all 0.15s;
+}
+.vtab-item:hover { background: var(--surface2); color: var(--text); }
+.vtab-item.active { background: var(--accent-light); color: var(--accent); border-color: var(--accent); font-weight: 600; }
+.vtab-content { flex: 1; min-width: 0; }
+.vtab-panel { display: none; }
+.vtab-panel.active { display: block; }
+
+/* ── HORIZONTAL TABS ── */
+.htabs-nav {
+  display: flex;
+  gap: 0;
+  border-bottom: 2px solid var(--border);
+  margin-bottom: 20px;
+}
+.htab-item {
+  padding: 10px 18px;
+  font-size: 13px;
+  cursor: pointer;
+  color: var(--text-muted);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.htab-item:hover { color: var(--text); }
+.htab-item.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+.htab-panel { display: none; }
+.htab-panel.active { display: block; }
+
+/* ── MEETING COUNTDOWN HEADER ── */
+.meeting-banner {
+  background: linear-gradient(90deg, #001141 0%, #0f3791 100%);
+  color: #fff;
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  border-bottom: 1px solid #0353e9;
+  flex-shrink: 0;
+}
+.mb-clock { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; color: #f1c21b; }
+.mb-info h3 { font-size: 14px; font-weight: 600; }
+.mb-info p { font-size: 12px; color: rgba(255,255,255,0.7); }
+.mb-actions { margin-left: auto; display: flex; gap: 8px; }
+</style>
+</head>
+<body>
+
+<!-- TOP HEADER -->
+<header class="top-header">
+  <div class="top-header-left">
+    <span class="ibm-logo">IBM</span>
+    <span class="app-title">Client Intel Hub &mdash; Storage Brand Technical Sales</span>
+  </div>
+  <div class="top-header-right">
+    <button class="header-btn" onclick="showView('alerts')">🔔 Alerts <span class="badge-alert">3</span></button>
+    <button class="header-btn" onclick="showView('copilot')">✦ AI Copilot</button>
+    <button class="header-btn" onclick="showView('meeting')">📋 Meeting Prep</button>
+    <button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark/light mode">◑</button>
+    <span style="font-size:12px;color:rgba(255,255,255,0.7)">J. Martinez &nbsp;|&nbsp; IBM Storage TSS</span>
+  </div>
+</header>
+
+<!-- MEETING COUNTDOWN BANNER -->
+<div class="meeting-banner">
+  <div>
+    <div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.6);margin-bottom:2px">Next Meeting In</div>
+    <div class="mb-clock" id="meetingCountdown">18:42:07</div>
+  </div>
+  <div class="mb-info">
+    <h3>City of Austin — Infrastructure Modernization Review</h3>
+    <p>Tomorrow 10:00 AM CST &nbsp;·&nbsp; Virtual &nbsp;·&nbsp; CIO David Reyes, Deputy CTO Sarah Kim, IT Director Marcus Webb</p>
+  </div>
+  <div class="mb-actions">
+    <button class="header-btn" onclick="showView('briefing')">View Briefing</button>
+    <button class="header-btn" onclick="showView('meeting')">Prep Checklist</button>
+  </div>
+</div>
+
+<!-- SEARCH BAR -->
+<div class="search-bar-wrap">
+  <input class="search-input" type="text" placeholder="Search customers, industries, opportunities… (e.g. &quot;Texas state agencies&quot;)" id="globalSearch">
+  <select class="filter-select">
+    <option>All Segments</option>
+    <option>State &amp; Local Gov</option>
+    <option>Federal</option>
+    <option>Higher Education</option>
+    <option>Healthcare</option>
+    <option>K-12</option>
+  </select>
+  <select class="filter-select">
+    <option>All Regions</option>
+    <option>Southwest</option>
+    <option>Southeast</option>
+    <option>Midwest</option>
+    <option>Northeast</option>
+    <option>West</option>
+  </select>
+  <button class="search-btn" onclick="showView('dashboard')">Search</button>
+</div>
+
+<!-- APP LAYOUT -->
+<div class="app-layout">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="sidebar-section-label">Navigation</div>
+    <div class="sidebar-item active" onclick="showView('dashboard')"><span class="icon">⊞</span> Dashboard</div>
+    <div class="sidebar-item" onclick="showView('overview')"><span class="icon">🏢</span> Client Overview</div>
+    <div class="sidebar-item" onclick="showView('intelligence')"><span class="icon">📡</span> Company Intel</div>
+    <div class="sidebar-item" onclick="showView('storage')"><span class="icon">💾</span> Storage Insights</div>
+    <div class="sidebar-item" onclick="showView('briefing')"><span class="icon">📄</span> Exec Briefing</div>
+    <div class="sidebar-item" onclick="showView('budget')"><span class="icon">📊</span> Budget &amp; Buying</div>
+    <div class="sidebar-item" onclick="showView('meeting')"><span class="icon">📋</span> Meeting Prep</div>
+    <div class="sidebar-item" onclick="showView('news')"><span class="icon">📰</span> News &amp; Events</div>
+    <div class="sidebar-item" onclick="showView('geography')"><span class="icon">🗺</span> Geography</div>
+    <div class="sidebar-section-label">Tools</div>
+    <div class="sidebar-item" onclick="showView('copilot')"><span class="icon">✦</span> AI Copilot</div>
+    <div class="sidebar-item" onclick="showView('alerts')"><span class="icon">🔔</span> Daily Alerts <span class="badge-alert" style="margin-left:auto">3</span></div>
+    <div class="sidebar-section-label">Account</div>
+    <div class="sidebar-item" onclick="showView('customers')"><span class="icon">📁</span> My Accounts</div>
+    <div class="sidebar-bottom">
+      <div class="sidebar-user">
+        <strong>Jorge Martinez</strong>
+        IBM Storage Brand TSS<br>Southwest Region
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main-content">
+
+    <!-- ══════════════════════════════════════════
+         VIEW: DASHBOARD (HOME)
+    ══════════════════════════════════════════ -->
+    <div id="view-dashboard" class="view active">
+      <div class="page-header">
+        <div class="breadcrumb">Client Intel Hub</div>
+        <h1>Good Morning, Jorge — Here's your Daily Intelligence Brief</h1>
+        <p>Tuesday, July 15, 2025 &nbsp;·&nbsp; Southwest Region &nbsp;·&nbsp; 3 active accounts with upcoming meetings</p>
+      </div>
+
+      <!-- KPI ROW -->
+      <div class="kpi-row">
+        <div class="kpi-item">
+          <div class="kpi-label">Active Accounts</div>
+          <div class="kpi-value">12</div>
+          <div class="kpi-delta">↑ 2 added this quarter</div>
+        </div>
+        <div class="kpi-item">
+          <div class="kpi-label">Meetings This Week</div>
+          <div class="kpi-value">4</div>
+          <div class="kpi-delta">↑ 1 tomorrow</div>
+        </div>
+        <div class="kpi-item">
+          <div class="kpi-label">Open Opportunities</div>
+          <div class="kpi-value">7</div>
+          <div class="kpi-delta">↑ $4.2M pipeline</div>
+        </div>
+        <div class="kpi-item">
+          <div class="kpi-label">Alerts Today</div>
+          <div class="kpi-value color-orange">3</div>
+          <div class="kpi-delta" style="color:var(--warning)">Needs attention</div>
+        </div>
+        <div class="kpi-item">
+          <div class="kpi-label">Briefings Ready</div>
+          <div class="kpi-value color-green">3</div>
+          <div class="kpi-delta">↑ AI-generated</div>
+        </div>
+      </div>
+
+      <!-- SCORE WIDGETS -->
+      <div class="grid-4" style="margin-bottom:20px">
+        <div class="score-card">
+          <div class="score-label">Storage Opportunity</div>
+          <div class="score-value color-green">87</div>
+          <div class="score-sub">City of Austin</div>
+          <div class="score-bar"><div class="score-fill fill-green" style="width:87%"></div></div>
+        </div>
+        <div class="score-card">
+          <div class="score-label">AI Readiness</div>
+          <div class="score-value color-blue">74</div>
+          <div class="score-sub">City of Austin</div>
+          <div class="score-bar"><div class="score-fill fill-blue" style="width:74%"></div></div>
+        </div>
+        <div class="score-card">
+          <div class="score-label">Hybrid Cloud Maturity</div>
+          <div class="score-value color-purple">62</div>
+          <div class="score-sub">City of Austin</div>
+          <div class="score-bar"><div class="score-fill fill-purple" style="width:62%"></div></div>
+        </div>
+        <div class="score-card">
+          <div class="score-label">Buying Readiness</div>
+          <div class="score-value color-orange">79</div>
+          <div class="score-sub">City of Austin</div>
+          <div class="score-bar"><div class="score-fill fill-orange" style="width:79%"></div></div>
+        </div>
+      </div>
+
+      <!-- MAIN GRID -->
+      <div class="grid-2" style="margin-bottom:20px">
+
+        <!-- COUNTDOWN + MEETING CARD -->
+        <div class="card">
+          <div class="card-title"><span class="dot" style="background:var(--warning)"></span>Next Meeting</div>
+          <div class="countdown-widget">
+            <div class="countdown-num" id="cd2">18:42:07</div>
+            <div class="countdown-label">Hours · Minutes · Seconds</div>
+            <div class="countdown-meeting">City of Austin — Infrastructure Modernization Review</div>
+            <div class="countdown-time">Tomorrow · 10:00 AM CST · Virtual Teams</div>
+          </div>
+          <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-primary" onclick="showView('briefing')">Open Briefing</button>
+            <button class="btn btn-secondary" onclick="showView('meeting')">Prep Checklist</button>
+            <button class="btn btn-ghost" onclick="showView('copilot')">Ask AI Copilot</button>
+          </div>
+        </div>
+
+        <!-- BUDGET BUYING SIGNALS -->
+        <div class="card">
+          <div class="card-title"><span class="dot" style="background:var(--success)"></span>Budget &amp; Buying Signals — City of Austin</div>
+          <div class="budget-row">
+            <span class="budget-key">Fiscal Year</span>
+            <span class="budget-val">Oct 1, 2024 — Sep 30, 2025</span>
+          </div>
+          <div class="budget-row">
+            <span class="budget-key">Current Quarter</span>
+            <span class="budget-val">Q3 FY2025</span>
+          </div>
+          <div class="budget-row">
+            <span class="budget-key">Days Until FY End</span>
+            <span class="budget-val color-orange" style="font-size:16px;font-weight:700">77 days</span>
+          </div>
+          <div class="budget-row">
+            <span class="budget-key">Budget Status</span>
+            <span class="status-pill pill-green">Active &amp; Approved</span>
+          </div>
+          <div class="budget-row">
+            <span class="budget-key">Funding Availability</span>
+            <span class="status-pill pill-orange">Year-End Spend Window</span>
+          </div>
+          <div class="budget-row">
+            <span class="budget-key">Buying Readiness Score</span>
+            <span class="budget-val color-green" style="font-size:18px">79 / 100</span>
+          </div>
+          <div style="margin-top:12px;padding:10px;background:var(--success-light);border-radius:var(--radius);border-left:3px solid var(--success)">
+            <div style="font-size:12px;font-weight:700;color:var(--success);margin-bottom:2px">⚡ Recommended Next Action</div>
+            <div style="font-size:12px;color:var(--text)">Budget year-end approaching in 77 days. High probability of remaining CapEx spend. Propose FlashSystem refresh <strong>this quarter</strong> to capture fiscal year-end budget.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LATEST NEWS + SUGGESTED SOLUTIONS -->
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><span class="dot"></span>Latest Account News</div>
+          <div class="news-item">
+            <div class="news-headline">City of Austin Approves $47M IT Modernization Budget</div>
+            <div class="news-meta"><span class="tag tag-blue">State &amp; Local Gov</span> <span>Jul 12, 2025</span></div>
+            <div class="news-summary">Austin City Council approved a $47M technology modernization package targeting data center consolidation, cybersecurity enhancements, and AI-driven service delivery improvements.</div>
+            <div class="news-ibm-insight">IBM Insight: Direct alignment with IBM FlashSystem consolidation and Storage Defender cyber resilience positioning.</div>
+          </div>
+          <div class="news-item">
+            <div class="news-headline">Austin 311 Launches AI-Powered Citizen Services Pilot</div>
+            <div class="news-meta"><span class="tag tag-purple">AI Initiative</span> <span>Jul 8, 2025</span></div>
+            <div class="news-summary">The city's non-emergency service line deployed an AI-driven response system, handling 40% of inbound requests automatically and generating significant data workloads.</div>
+            <div class="news-ibm-insight">IBM Insight: AI data workload growth drives need for IBM Storage Scale and AI data platform readiness conversation.</div>
+          </div>
+          <div style="margin-top:10px">
+            <button class="btn btn-ghost" onclick="showView('news')">View All News →</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="dot" style="background:var(--purple)"></span>Suggested IBM Solutions</div>
+          <div class="solution-card" style="margin-bottom:10px">
+            <div class="solution-name">IBM FlashSystem 9500</div>
+            <div class="solution-tagline">Data center consolidation &amp; NVMe performance</div>
+            <div class="solution-fit">
+              <span class="fit-label">Fit</span>
+              <div class="fit-bar"><div class="fit-fill" style="width:91%"></div></div>
+              <span class="fit-pct">91%</span>
+            </div>
+          </div>
+          <div class="solution-card" style="margin-bottom:10px;border-top-color:var(--purple)">
+            <div class="solution-name">IBM Storage Defender</div>
+            <div class="solution-tagline">Cyber resilience &amp; ransomware protection</div>
+            <div class="solution-fit">
+              <span class="fit-label">Fit</span>
+              <div class="fit-bar"><div class="fit-fill" style="width:85%"></div></div>
+              <span class="fit-pct">85%</span>
+            </div>
+          </div>
+          <div class="solution-card" style="border-top-color:var(--teal)">
+            <div class="solution-name">IBM Storage Scale</div>
+            <div class="solution-tagline">AI data platform &amp; unstructured data management</div>
+            <div class="solution-fit">
+              <span class="fit-label">Fit</span>
+              <div class="fit-bar"><div class="fit-fill" style="width:72%"></div></div>
+              <span class="fit-pct">72%</span>
+            </div>
+          </div>
+          <div style="margin-top:10px">
+            <button class="btn btn-ghost" onclick="showView('storage')">Full Analysis →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MY ACCOUNTS -->
+      <div class="divider-label">My Active Accounts</div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div class="customer-card" onclick="showView('overview')">
+          <div class="cust-logo">CA</div>
+          <div class="cust-info">
+            <div class="cust-name">City of Austin</div>
+            <div class="cust-sub">State &amp; Local Government · Austin, TX · ~14,000 employees</div>
+            <div class="cust-tags">
+              <span class="tag tag-orange">Meeting Tomorrow</span>
+              <span class="tag tag-green">High Opportunity</span>
+              <span class="tag tag-blue">FY Year-End</span>
+            </div>
+          </div>
+          <div class="cust-meta">
+            <div class="cust-score">87</div>
+            <div class="cust-meeting">Opp. Score</div>
+          </div>
+        </div>
+        <div class="customer-card">
+          <div class="cust-logo" style="background:var(--purple)">UT</div>
+          <div class="cust-info">
+            <div class="cust-name">University of Texas at Austin</div>
+            <div class="cust-sub">Higher Education · Austin, TX · ~50,000 students &amp; staff</div>
+            <div class="cust-tags">
+              <span class="tag tag-purple">Meeting Jul 22</span>
+              <span class="tag tag-teal">AI Initiative</span>
+            </div>
+          </div>
+          <div class="cust-meta">
+            <div class="cust-score" style="color:var(--purple)">74</div>
+            <div class="cust-meeting">Opp. Score</div>
+          </div>
+        </div>
+        <div class="customer-card">
+          <div class="cust-logo" style="background:var(--teal)">TX</div>
+          <div class="cust-info">
+            <div class="cust-name">Texas Department of Transportation</div>
+            <div class="cust-sub">State Government · Austin, TX · ~12,000 employees</div>
+            <div class="cust-tags">
+              <span class="tag tag-blue">Meeting Jul 29</span>
+              <span class="tag tag-warning">Budget Planning</span>
+            </div>
+          </div>
+          <div class="cust-meta">
+            <div class="cust-score" style="color:var(--teal)">68</div>
+            <div class="cust-meeting">Opp. Score</div>
+          </div>
+        </div>
+      </div>
+    </div><!-- end view-dashboard -->
+
+
+    <!-- ══════════════════════════════════════════
+         VIEW: CLIENT OVERVIEW
+    ══════════════════════════════════════════ -->
+    <div id="view-overview" class="view">
+      <div class="breadcrumb">Dashboard → <span>City of Austin</span></div>
+
+      <!-- COMPANY HERO -->
+      <div class="company-hero">
+        <div class="company-logo-box">CoA</div>
+        <div class="company-info">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="company-name">City of Austin</div>
+            <span class="tag tag-blue">Public Entity</span>
+            <span class="tag tag-green">Active Account</span>
+          </div>
+          <div class="company-meta">
+            <span class="meta-tag">🏛 State &amp; Local Government</span>
+            <span class="meta-tag">📍 Austin, TX</span>
+            <span class="meta-tag">👥 ~14,000 employees</span>
+            <span class="meta-tag">💰 $5.1B annual budget</span>
+            <span class="meta-tag">🌐 austin.gov</span>
+          </div>
+          <div class="company-desc">The City of Austin is the capital city of Texas and the 11th-most populous city in the United States. The city operates numerous departments including Austin Energy, Austin Water, the Austin Police Department, Austin-Bergstrom International Airport, and a large public health and social services infrastructure. Austin is recognized globally as a technology hub, hosting major tech employers and conducting significant digital government transformation.</div>
+          <div class="company-actions">
+            <button class="btn btn-primary" onclick="showView('briefing')">View Executive Briefing</button>
+            <button class="btn btn-secondary" onclick="showView('meeting')">Prep for Meeting</button>
+            <button class="btn btn-ghost" onclick="showView('budget')">Budget Analysis</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="htabs-nav">
+        <div class="htab-item active" onclick="switchHTab(this,'ov-snap')">Snapshot</div>
+        <div class="htab-item" onclick="switchHTab(this,'ov-leadership')">Leadership</div>
+        <div class="htab-item" onclick="switchHTab(this,'ov-ibmteam')">IBM Account Team</div>
+        <div class="htab-item" onclick="switchHTab(this,'ov-contacts')">Key Contacts</div>
+      </div>
+
+      <div id="ov-snap" class="htab-panel active">
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Organization Profile</div>
+            <table class="data-table">
+              <tr><td style="color:var(--text-muted)">Type</td><td>Municipal Government</td></tr>
+              <tr><td style="color:var(--text-muted)">Founded</td><td>1839</td></tr>
+              <tr><td style="color:var(--text-muted)">Population Served</td><td>~1.0 Million</td></tr>
+              <tr><td style="color:var(--text-muted)">Annual Budget</td><td>$5.1 Billion</td></tr>
+              <tr><td style="color:var(--text-muted)">IT Budget Est.</td><td>~$120–150M</td></tr>
+              <tr><td style="color:var(--text-muted)">Employees</td><td>~14,000 FTE</td></tr>
+              <tr><td style="color:var(--text-muted)">Fiscal Year</td><td>Oct 1 – Sep 30</td></tr>
+              <tr><td style="color:var(--text-muted)">Procurement</td><td>City of Austin PARD/CitySOURCE</td></tr>
+            </table>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot" style="background:var(--success)"></span>Technology Profile</div>
+            <table class="data-table">
+              <tr><td style="color:var(--text-muted)">IT Org</td><td>Communications &amp; Technology Mgmt (CTM)</td></tr>
+              <tr><td style="color:var(--text-muted)">Data Centers</td><td>2 primary + colocation</td></tr>
+              <tr><td style="color:var(--text-muted)">Cloud Strategy</td><td>Hybrid (Azure primary)</td></tr>
+              <tr><td style="color:var(--text-muted)">Primary Storage</td><td>Legacy EMC/Dell mix</td></tr>
+              <tr><td style="color:var(--text-muted)">Backup/DR</td><td>Veeam + tape (aging)</td></tr>
+              <tr><td style="color:var(--text-muted)">Key Vendors</td><td>Microsoft, Dell, Cisco</td></tr>
+              <tr><td style="color:var(--text-muted)">IBM Products</td><td>None active currently</td></tr>
+            </table>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot" style="background:var(--purple)"></span>IBM Opportunity Summary</div>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <div>
+                <div style="font-size:12px;color:var(--text-muted);margin-bottom:2px">IBM Relationship Status</div>
+                <span class="status-pill pill-orange">Prospect — No active IBM footprint</span>
+              </div>
+              <div>
+                <div style="font-size:12px;color:var(--text-muted);margin-bottom:2px">Primary Opportunity</div>
+                <div style="font-size:13px;font-weight:600">FlashSystem data center refresh</div>
+              </div>
+              <div>
+                <div style="font-size:12px;color:var(--text-muted);margin-bottom:2px">Est. Deal Size</div>
+                <div style="font-size:18px;font-weight:700;color:var(--success)">$1.2M — $2.4M</div>
+              </div>
+              <div>
+                <div style="font-size:12px;color:var(--text-muted);margin-bottom:2px">Timeline Probability</div>
+                <span class="status-pill pill-green">High — FY Year-End (Sep 2025)</span>
+              </div>
+              <div>
+                <div style="font-size:12px;color:var(--text-muted);margin-bottom:2px">Competition</div>
+                <div style="font-size:13px">Dell PowerStore, Pure Storage</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="ov-leadership" class="htab-panel">
+        <div class="card">
+          <div class="card-title"><span class="dot" style="background:var(--purple)"></span>Technology &amp; IT Leadership</div>
+          <div class="stakeholder-card">
+            <div class="sh-avatar">DR</div>
+            <div class="sh-info">
+              <h4>David Reyes — Chief Information Officer</h4>
+              <p>Communications &amp; Technology Management (CTM)</p>
+              <div class="sh-note">Focus: Digital transformation, cloud migration, AI-powered city services. Meeting contact tomorrow — high influence on procurement decisions. Known for data-driven ROI requirements.</div>
+            </div>
+            <div style="margin-left:auto"><span class="tag tag-orange">Meeting Tomorrow</span></div>
+          </div>
+          <div class="stakeholder-card">
+            <div class="sh-avatar">SK</div>
+            <div class="sh-info">
+              <h4>Sarah Kim — Deputy CTO</h4>
+              <p>Office of the CTO — Innovation &amp; Emerging Technology</p>
+              <div class="sh-note">Focus: AI, smart city platforms, data infrastructure. Technically oriented, engaged in storage architecture decisions. Champion for IBM Storage Scale use case.</div>
+            </div>
+            <div style="margin-left:auto"><span class="tag tag-blue">Champion Potential</span></div>
+          </div>
+          <div class="stakeholder-card">
+            <div class="sh-avatar">MW</div>
+            <div class="sh-info">
+              <h4>Marcus Webb — IT Infrastructure Director</h4>
+              <p>CTM — Infrastructure &amp; Operations</p>
+              <div class="sh-note">Decision-maker for storage refresh. Manages existing Dell environment. Technically evaluates all storage proposals. Key to winning technical validation.</div>
+            </div>
+            <div style="margin-left:auto"><span class="tag tag-green">Decision Maker</span></div>
+          </div>
+          <div class="stakeholder-card">
+            <div class="sh-avatar">PL</div>
+            <div class="sh-info">
+              <h4>Patricia Liu — CISO</h4>
+              <p>Office of Information Security</p>
+              <div class="sh-note">Owns cybersecurity budget and ransomware mitigation strategy. IBM Storage Defender aligns directly with her Q4 initiative. Potential independent budget authority.</div>
+            </div>
+            <div style="margin-left:auto"><span class="tag tag-purple">CISO Champion</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="ov-ibmteam" class="htab-panel">
+        <div class="card">
+          <div class="card-title"><span class="dot"></span>IBM Account Team</div>
+          <div class="stakeholder-card">
+            <div class="sh-avatar" style="background:var(--accent)">JM</div>
+            <div class="sh-info"><h4>Jorge Martinez — Storage Brand Technical Specialist</h4><p>Southwest Region — Primary Technical Owner</p></div>
+          </div>
+          <div class="stakeholder-card">
+            <div class="sh-avatar" style="background:var(--accent)">AL</div>
+            <div class="sh-info"><h4>Amanda Lopez — Client Executive</h4><p>Public Market — Texas State &amp; Local Government</p></div>
+          </div>
+          <div class="stakeholder-card">
+            <div class="sh-avatar" style="background:var(--accent)">RK</div>
+            <div class="sh-info"><h4>Ryan Kowalski — IBM Client Engineering</h4><p>Storage Architecture &amp; POC Lead</p></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="ov-contacts" class="htab-panel">
+        <div class="card">
+          <div class="card-title"><span class="dot"></span>Key Procurement &amp; Finance Contacts</div>
+          <table class="data-table">
+            <thead><tr><th>Name</th><th>Title</th><th>Role in Process</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td>James Torres</td><td>Director of Procurement</td><td>Contract approver</td><td>Requires 3 competitive bids for &gt;$500K</td></tr>
+              <tr><td>Linda Chen</td><td>IT Budget Manager</td><td>Budget holder</td><td>Controls CTM capital budget; FY closes Sep 30</td></tr>
+              <tr><td>Brian Scott</td><td>City Attorney Representative</td><td>Contract review</td><td>Involved for multi-year agreements</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div><!-- end view-overview -->
+
+
+    <!-- ══════════════════════════════════════════
+         VIEW: COMPANY INTELLIGENCE
+    ══════════════════════════════════════════ -->
+    <div id="view-intelligence" class="view">
+      <div class="page-header">
+        <div class="breadcrumb">City of Austin → <span>Company Intelligence</span></div>
+        <h1>Company Intelligence — City of Austin</h1>
+        <p>AI-generated business intelligence from public sources, news, and government records &nbsp;·&nbsp; Updated Jul 15, 2025</p>
+      </div>
+
+      <div class="exec-highlight">
+        The City of Austin is in the midst of a significant technology transformation cycle driven by rapid population growth, a $47M approved IT modernization budget, new AI-driven citizen service initiatives, and increasing cybersecurity pressure. This is a high-priority window for IBM Storage to position data infrastructure at the center of Austin's digital future.
+      </div>
+
+      <div class="grid-2" style="margin-bottom:16px">
+        <div class="card">
+          <div class="card-title"><span class="dot"></span>What Austin Is Focused On Right Now</div>
+          <div class="opp-hypo"><div class="opp-icon">🏗</div><div class="opp-text"><h4>Data Center Consolidation</h4><p>Two legacy data centers under active evaluation for consolidation. Capital budget identified. Decision expected Q4 FY2025.</p></div></div>
+          <div class="opp-hypo"><div class="opp-icon">🤖</div><div class="opp-text"><h4>AI-Powered City Services</h4><p>311 AI pilot successful; expanding to permitting, traffic management, and public health analytics. Growing unstructured data challenge.</p></div></div>
+          <div class="opp-hypo"><div class="opp-icon">🛡</div><div class="opp-text"><h4>Cybersecurity Hardening</h4><p>Post-ransomware threat assessment underway. CISO requesting enhanced data protection and immutable backup capabilities.</p></div></div>
+          <div class="opp-hypo"><div class="opp-icon">☁</div><div class="opp-text"><h4>Hybrid Cloud Optimization</h4><p>Azure migration for tier-2 workloads ongoing; primary workloads (public safety, utilities) must remain on-premises per policy.</p></div></div>
+          <div class="opp-hypo"><div class="opp-icon">♻</div><div class="opp-text"><h4>Sustainability Goals</h4><p>Austin Climate Equity Plan mandates 30% data center energy reduction by 2027. Storage efficiency is a board-level metric.</p></div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="dot" style="background:var(--danger)"></span>Key Business Challenges</div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div style="padding:10px;border-radius:var(--radius);background:var(--danger-light);border-left:3px solid var(--danger)">
+              <div style="font-size:13px;font-weight:600;color:var(--danger)">Aging Storage Infrastructure</div>
+              <div style="font-size:12px;color:var(--text);margin-top:3px">Primary storage (EMC VNX arrays) out of support. Performance bottlenecks impacting public safety CAD and 311 systems.</div>
+            </div>
+            <div style="padding:10px;border-radius:var(--radius);background:var(--warning-light);border-left:3px solid var(--warning)">
+              <div style="font-size:13px;font-weight:600;color:#744a00">Ransomware Exposure</div>
+              <div style="font-size:12px;color:var(--text);margin-top:3px">Recent Texas municipal ransomware incidents have elevated council awareness. Recovery capability gaps identified in internal audit.</div>
+            </div>
+            <div style="padding:10px;border-radius:var(--radius);background:var(--purple-light);border-left:3px solid var(--purple)">
+              <div style="font-size:13px;font-weight:600;color:var(--purple)">AI Data Infrastructure Gap</div>
+              <div style="font-size:12px;color:var(--text);margin-top:3px">AI workloads are generating unstructured data faster than current NAS can handle. No unified AI data platform in place.</div>
+            </div>
+            <div style="padding:10px;border-radius:var(--radius);background:var(--teal-light);border-left:3px solid var(--teal)">
+              <div style="font-size:13px;font-weight:600;color:var(--teal)">Energy &amp; Cost Efficiency</div>
+              <div style="font-size:12px;color:var(--text);margin-top:3px">Current storage racks consuming 40% more energy than peer cities. Council scrutiny on IT energy spend increasing.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--success)"></span>Strategic Initiatives Summary</div>
+        <table class="data-table">
+          <thead><tr><th>Initiative</th><th>Status</th><th>Budget</th><th>IBM Storage Relevance</th></tr></thead>
+          <tbody>
+            <tr><td><strong>IT Modernization Program</strong></td><td><span class="status-pill pill-green">Active</span></td><td>$47M approved</td><td>FlashSystem consolidation, infrastructure refresh</td></tr>
+            <tr><td><strong>Austin AI Platform (AAP)</strong></td><td><span class="status-pill pill-blue">Planning</span></td><td>$8M est.</td><td>IBM Storage Scale for AI data platform</td></tr>
+            <tr><td><strong>Cyber Resilience Program</strong></td><td><span class="status-pill pill-orange">Urgent</span></td><td>$6M requested</td><td>IBM Storage Defender, immutable vaults</td></tr>
+            <tr><td><strong>Data Center Consolidation</strong></td><td><span class="status-pill pill-purple">Evaluating</span></td><td>TBD</td><td>FlashSystem, Fusion HCI</td></tr>
+            <tr><td><strong>Azure Hybrid Cloud</strong></td><td><span class="status-pill pill-green">Active</span></td><td>Ongoing OpEx</td><td>IBM Storage hybrid cloud tiering</td></tr>
+            <tr><td><strong>Smart City / IoT</strong></td><td><span class="status-pill pill-blue">Planning</span></td><td>$12M est.</td><td>Storage Scale for IoT data lake</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="value-hypo" style="margin-top:16px">
+        <h4>✦ IBM Value Hypothesis — City of Austin</h4>
+        <p>IBM Storage is uniquely positioned to help the City of Austin consolidate aging infrastructure, eliminate ransomware risk, enable AI-driven citizen services, and meet sustainability targets — all within the current $47M approved IT modernization budget and before the September 30 fiscal year-end. A FlashSystem + Storage Defender combination addresses the city's top three documented pain points: performance, security, and energy efficiency.</p>
+      </div>
+    </div><!-- end view-intelligence -->
+
+
+    <!-- ══════════════════════════════════════════
+         VIEW: STORAGE INSIGHTS
+    ══════════════════════════════════════════ -->
+    <div id="view-storage" class="view">
+      <div class="page-header">
+        <div class="breadcrumb">City of Austin → <span>Storage &amp; Infrastructure Insights</span></div>
+        <h1>Storage &amp; Infrastructure Insights</h1>
+        <p>AI-generated infrastructure profile and IBM solution recommendations</p>
+      </div>
+
+      <!-- SCORES -->
+      <div class="grid-4" style="margin-bottom:20px">
+        <div class="score-card"><div class="score-label">Storage Opportunity</div><div class="score-value color-green">87</div><div class="score-bar"><div class="score-fill fill-green" style="width:87%"></div></div></div>
+        <div class="score-card"><div class="score-label">AI Readiness</div><div class="score-value color-blue">74</div><div class="score-bar"><div class="score-fill fill-blue" style="width:74%"></div></div></div>
+        <div class="score-card"><div class="score-label">Hybrid Cloud Maturity</div><div class="score-value color-purple">62</div><div class="score-bar"><div class="score-fill fill-purple" style="width:62%"></div></div></div>
+        <div class="score-card"><div class="score-label">Cyber Resilience Gap</div><div class="score-value color-red">68</div><div class="score-bar"><div class="score-fill fill-red" style="width:68%"></div></div></div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:16px">
+        <div class="card">
+          <div class="card-title"><span class="dot"></span>Likely Infrastructure Profile</div>
+          <table class="data-table">
+            <tr><td style="color:var(--text-muted)">Primary Storage</td><td>Dell EMC VNX5600 (2018 vintage, EOS)</td></tr>
+            <tr><td style="color:var(--text-muted)">Secondary/NAS</td><td>NetApp FAS (older generation)</td></tr>
+            <tr><td style="color:var(--text-muted)">Backup</td><td>Veeam + LTO tape library</td></tr>
+            <tr><td style="color:var(--text-muted)">Cloud</td><td>Azure (hybrid, tier-2 workloads)</td></tr>
+            <tr><td style="color:var(--text-muted)">Compute</td><td>VMware vSphere 7.x on Dell PowerEdge</td></tr>
+            <tr><td style="color:var(--text-muted)">Networking</td><td>Cisco Nexus, 10/25GbE fabric</td></tr>
+            <tr><td style="color:var(--text-muted)">DR Strategy</td><td>Partial — single site replication only</td></tr>
+            <tr><td style="color:var(--text-muted)">Estimated Total Raw Storage</td><td>~3.5 PB across all tiers</td></tr>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="dot" style="background:var(--warning)"></span>Infrastructure Risk Indicators</div>
+          <div class="opp-hypo"><div class="opp-icon">⚠️</div><div class="opp-text"><h4>End-of-Support Hardware</h4><p>Primary arrays beyond vendor support. No security patches. High vulnerability exposure for public safety data.</p></div></div>
+          <div class="opp-hypo"><div class="opp-icon">🔒</div><div class="opp-text"><h4>No Immutable Backup</h4><p>Current backup architecture has no air-gap or immutable copy. Ransomware could encrypt all copies simultaneously.</p></div></div>
+          <div class="opp-hypo"><div class="opp-icon">📉</div><div class="opp-text"><h4>Performance Degradation</h4><p>HDD-based primary storage inadequate for AI/ML and real-time analytics workloads being deployed.</p></div></div>
+          <div class="opp-hypo"><div class="opp-icon">💡</div><div class="opp-text"><h4>Energy Inefficiency</h4><p>Legacy arrays consuming disproportionate data center power. Sustainability plan requires modernization.</p></div></div>
+        </div>
+      </div>
+
+      <!-- IBM SOLUTION RECOMMENDATIONS -->
+      <div class="divider-label">IBM Solution Recommendations</div>
+      <div class="grid-2">
+        <div class="solution-card" style="border-top-color:var(--accent)">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div class="solution-name">IBM FlashSystem 9500</div>
+            <span class="tag tag-green">Primary Recommendation</span>
+          </div>
+          <div class="solution-tagline">All-NVMe enterprise storage for data center consolidation</div>
+          <p style="font-size:12px;color:var(--text-muted);margin-bottom:10px">Replace aging Dell EMC VNX arrays with FlashSystem 9500. Delivers 5–10× performance improvement, 70% footprint reduction, and built-in cyber vault capabilities. Directly addresses data center consolidation initiative and sustainability goals.</p>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+            <span class="tag tag-green">Data Center Consolidation</span>
+            <span class="tag tag-blue">Performance</span>
+            <span class="tag tag-teal">Energy Efficiency</span>
+          </div>
+          <div class="solution-fit"><span class="fit-label">Fit</span><div class="fit-bar"><div class="fit-fill" style="width:91%"></div></div><span class="fit-pct">91%</span></div>
+        </div>
+
+        <div class="solution-card" style="border-top-color:var(--purple)">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div class="solution-name">IBM Storage Defender</div>
+            <span class="tag tag-orange">Urgent Need</span>
+          </div>
+          <div class="solution-tagline">Cyber resilience &amp; ransomware protection platform</div>
+          <p style="font-size:12px;color:var(--text-muted);margin-bottom:10px">Address the CISO's top mandate: ransomware protection and rapid recovery. Storage Defender provides immutable snapshots, threat detection, and sub-4-hour RTO for critical city systems including public safety and utilities.</p>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+            <span class="tag tag-danger">Ransomware Protection</span>
+            <span class="tag tag-purple">Cyber Vault</span>
+            <span class="tag tag-blue">Compliance</span>
+          </div>
+          <div class="solution-fit"><span class="fit-label">Fit</span><div class="fit-bar"><div class="fit-fill" style="width:85%"></div></div><span class="fit-pct">85%</span></div>
+        </div>
+
+        <div class="solution-card" style="border-top-color:var(--teal)">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div class="solution-name">IBM Storage Scale</div>
+            <span class="tag tag-teal">AI Enablement</span>
+          </div>
+          <div class="solution-tagline">Unified AI data platform for unstructured data &amp; analytics</div>
+          <p style="font-size:12px;color:var(--text-muted);margin-bottom:10px">Power the Austin AI Platform initiative with a scalable parallel file system. Storage Scale can ingest and serve AI training data, IoT streams, and citizen analytics at scale — replacing the aging NetApp NAS with a unified intelligent data lake.</p>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+            <span class="tag tag-purple">AI Data Platform</span>
+            <span class="tag tag-teal">Unstructured Data</span>
+            <span class="tag tag-blue">IoT Analytics</span>
+          </div>
+          <div class="solution-fit"><span class="fit-label">Fit</span><div class="fit-bar"><div class="fit-fill" style="width:72%"></div></div><span class="fit-pct">72%</span></div>
+        </div>
+
+        <div class="solution-card" style="border-top-color:var(--warning)">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div class="solution-name">IBM Storage Fusion HCI</div>
+            <span class="tag tag-warning">Data Center Consolidation</span>
+          </div>
+          <div class="solution-tagline">Hyperconverged infrastructure for workload consolidation</div>
+          <p style="font-size:12px;color:var(--text-muted);margin-bottom:10px">For the data center consolidation initiative, Fusion HCI can collapse compute, storage, and networking into a unified platform, simplifying operations and dramatically reducing management overhead for a city IT team stretched thin.</p>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+            <span class="tag tag-warning">HCI Consolidation</span>
+            <span class="tag tag-gray">OpenShift Ready</span>
+            <span class="tag tag-teal">Multi-cloud</span>
+          </div>
+          <div class="solution-fit"><span class="fit-label">Fit</span><div class="fit-bar"><div class="fit-fill" style="width:63%"></div></div><span class="fit-pct">63%</span></div>
+        </div>
+      </div>
+    </div><!-- end view-storage -->
+
+
+    <!-- ══════════════════════════════════════════
+         VIEW: EXECUTIVE BRIEFING
+    ══════════════════════════════════════════ -->
+    <div id="view-briefing" class="view">
+      <div class="page-header">
+        <div class="breadcrumb">City of Austin → <span>Executive Briefing</span></div>
+        <h1>Executive Briefing — City of Austin</h1>
+        <p>AI-generated briefing package &nbsp;·&nbsp; Meeting: Jul 16, 2025 10:00 AM &nbsp;·&nbsp; Generated Jul 15, 2025 06:00 AM</p>
+      </div>
+
+      <div class="htabs-nav">
+        <div class="htab-item active" onclick="switchHTab(this,'br-2min')">2-Min Briefing</div>
+        <div class="htab-item" onclick="switchHTab(this,'br-exec')">Executive Summary</div>
+        <div class="htab-item" onclick="switchHTab(this,'br-talking')">Talking Points</div>
+        <div class="htab-item" onclick="switchHTab(this,'br-questions')">Discovery Questions</div>
+        <div class="htab-item" onclick="switchHTab(this,'br-messaging')">IBM Messaging</div>
+        <div class="htab-item" onclick="switchHTab(this,'br-stories')">Success Stories</div>
+      </div>
+
+      <!-- 2-MINUTE BRIEFING -->
+      <div id="br-2min" class="htab-panel active">
+        <div class="briefing-box">
+          <h2>⚡ 2-Minute Briefing — City of Austin</h2>
+          <div class="grid-2">
+            <div>
+              <div class="briefing-section">
+                <strong>Who Are They?</strong>
+                <p>The City of Austin is Texas's capital and the 11th-largest US city (1M+ residents). Their IT organization — CTM — manages infrastructure for public safety, utilities, airport, and 40+ city departments with ~$120–150M in annual IT spend.</p>
+              </div>
+              <div class="briefing-section">
+                <strong>What Are They Focused On?</strong>
+                <p>A $47M approved IT modernization program targeting data center consolidation, AI-powered citizen services, and cybersecurity hardening. They are actively evaluating storage refresh proposals before their September 30 fiscal year-end.</p>
+              </div>
+              <div class="briefing-section">
+                <strong>What's Changed Recently?</strong>
+                <p>Austin City Council approved $47M IT modernization on July 12th. AI-powered 311 pilot launched July 8th generating significant new data workloads. Regional ransomware attacks on TX municipalities have elevated CISO urgency.</p>
+              </div>
+            </div>
+            <div>
+              <div class="briefing-section">
+                <strong>What Pain Points Might They Have?</strong>
+                <p>End-of-support EMC storage with no immutable backup capability. Performance bottlenecks on AI/analytics workloads. Energy consumption exceeding sustainability targets. Ransomware recovery gap identified in recent audit.</p>
+              </div>
+              <div class="briefing-section">
+                <strong>Where Can IBM Storage Help?</strong>
+                <p>IBM FlashSystem 9500 directly replaces aging EMC arrays with NVMe performance and cyber vault. Storage Defender addresses CISO's ransomware mandate. Storage Scale enables the new AI platform. All three fit within the approved $47M budget.</p>
+              </div>
+              <div class="briefing-section">
+                <strong>Do They Have Budget? Is Now the Right Time?</strong>
+                <p><strong style="color:var(--success)">YES.</strong> Active approved budget. 77 days until fiscal year-end. Year-end spend window open. This is the optimal engagement window for a FlashSystem proposal.</p>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top:16px;padding:14px;background:var(--success-light);border-radius:var(--radius);border:1px solid #a7f0ba">
+            <div style="font-size:12px;font-weight:700;color:var(--success);margin-bottom:4px">⚡ Single Best Next Action</div>
+            <div style="font-size:14px;color:var(--text)">Propose a <strong>FlashSystem 9500 + Storage Defender proof of concept</strong> tied to the $47M IT modernization program. Use fiscal year-end urgency. Estimated $1.2M–$2.4M opportunity closing by September 30, 2025.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- EXECUTIVE SUMMARY -->
+      <div id="br-exec" class="htab-panel">
+        <div class="card">
+          <div class="card-title"><span class="dot"></span>Executive Summary</div>
+          <div class="exec-highlight">The City of Austin represents IBM Storage's highest-priority near-term opportunity in the Southwest Public Market. An approved $47M IT modernization budget, end-of-support primary storage, ransomware risk identified in an internal audit, and a September 30 fiscal year-end create a rare convergence of urgency, authority, and available funding. IBM's portfolio — led by FlashSystem 9500 and Storage Defender — maps precisely to the city's documented priorities.</div>
+          <h3 style="font-size:14px;font-weight:600;margin:16px 0 8px">Why This Meeting Matters</h3>
+          <ul style="font-size:13px;color:var(--text-muted);padding-left:18px;line-height:2">
+            <li>First technical engagement with CIO David Reyes post-budget approval</li>
+            <li>77 days remain before fiscal year-end — proposal must land this week to allow procurement cycle</li>
+            <li>CISO Patricia Liu has independent security budget; dual-track opportunity</li>
+            <li>Dell incumbent relationship weakening — no recent EMC support renewal signed</li>
+            <li>IBM Client Engineering available for a no-cost POC to differentiate</li>
+          </ul>
+          <h3 style="font-size:14px;font-weight:600;margin:16px 0 8px">Potential Challenges</h3>
+          <ul style="font-size:13px;color:var(--text-muted);padding-left:18px;line-height:2">
+            <li>No existing IBM footprint — must build credibility quickly</li>
+            <li>Competitive bids required for contracts &gt;$500K — Pure Storage and Dell will respond</li>
+            <li>Technical team familiar with Dell interface — migration concerns likely</li>
+            <li>Procurement cycle may require council approval if &gt;$1M — verify threshold</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- TALKING POINTS -->
+      <div id="br-talking" class="htab-panel">
+        <div class="card">
+          <div class="card-title"><span class="dot"></span>Top 5 Talking Points</div>
+          <div class="talking-point">
+            <div class="tp-num">1</div>
+            <div class="tp-content">
+              <h4>Your storage infrastructure is creating operational risk today</h4>
+              <p>The EMC VNX5600 arrays running Austin's public safety and utility systems are beyond end-of-support, meaning no security patches, no vendor support, and no path forward on an aging HDD architecture that cannot meet your AI and analytics performance requirements.</p>
+            </div>
+          </div>
+          <div class="talking-point">
+            <div class="tp-num">2</div>
+            <div class="tp-content">
+              <h4>Ransomware is not a matter of "if" for Texas municipalities in 2025</h4>
+              <p>Five Texas municipalities experienced ransomware attacks in the last 18 months. Austin's current backup architecture has no immutable copy capability — meaning attackers who encrypt your primary storage could simultaneously destroy your backups. IBM Storage Defender closes this gap in 30 days.</p>
+            </div>
+          </div>
+          <div class="talking-point">
+            <div class="tp-num">3</div>
+            <div class="tp-content">
+              <h4>Your AI platform needs an AI-ready data infrastructure</h4>
+              <p>The Austin AI Platform initiative and the 311 AI expansion will generate petabyte-scale unstructured data workloads that NAS appliances cannot efficiently serve. IBM Storage Scale is purpose-built for AI data pipelines and eliminates the performance bottleneck before it becomes a project failure.</p>
+            </div>
+          </div>
+          <div class="talking-point">
+            <div class="tp-num">4</div>
+            <div class="tp-content">
+              <h4>IBM FlashSystem delivers your sustainability targets alongside performance</h4>
+              <p>FlashSystem 9500 reduces data center rack space by 70% and energy consumption by up to 65% compared to your current HDD arrays — directly supporting Austin's Climate Equity Plan data center targets while delivering 10× the performance for the same budget.</p>
+            </div>
+          </div>
+          <div class="talking-point">
+            <div class="tp-num">5</div>
+            <div class="tp-content">
+              <h4>IBM can deploy before your September 30 fiscal year-end</h4>
+              <p>IBM has a proven delivery model for state and local government that includes standard contract vehicles, a no-cost Client Engineering POC, and a 90-day deployment track. We can have FlashSystem operational and delivering value before your fiscal year closes.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DISCOVERY QUESTIONS -->
+      <div id="br-questions" class="htab-panel">
+        <div class="card">
+          <div class="card-title"><span class="dot" style="background:var(--purple)"></span>Top 5 Discovery Questions</div>
+          <div class="dq-item"><div class="dq-icon">❓</div><div class="dq-text"><strong>What is the current status of your storage refresh evaluation — have you defined a budget envelope and timeline for the data center consolidation project?</strong><br><span style="font-size:11px;color:var(--text-subtle)">Confirms budget availability and decision timeline. Expect: "Yes, we have Q4 budget" or "We're in early stages."</span></div></div>
+          <div class="dq-item"><div class="dq-icon">❓</div><div class="dq-text"><strong>Following recent ransomware incidents across Texas municipalities, how confident are you in your ability to recover critical systems — public safety and utilities — within your RTO requirements?</strong><br><span style="font-size:11px;color:var(--text-subtle)">Opens Storage Defender conversation. Creates urgency tied to real peer incidents.</span></div></div>
+          <div class="dq-item"><div class="dq-icon">❓</div><div class="dq-text"><strong>As the Austin AI Platform expands beyond the 311 pilot, what data infrastructure is planned to support AI training data, real-time inference, and city-wide analytics at scale?</strong><br><span style="font-size:11px;color:var(--text-subtle)">Opens IBM Storage Scale conversation. Likely unplanned gap they haven't addressed yet.</span></div></div>
+          <div class="dq-item"><div class="dq-icon">❓</div><div class="dq-text"><strong>How are you measuring your progress against the Climate Equity Plan data center energy reduction targets, and is storage infrastructure part of that equation?</strong><br><span style="font-size:11px;color:var(--text-subtle)">Connects FlashSystem energy efficiency to a council-level mandate — elevates the conversation beyond IT.</span></div></div>
+          <div class="dq-item"><div class="dq-icon">❓</div><div class="dq-text"><strong>When you think about the $47M modernization program, what are the top 3 outcomes the mayor's office and council will use to judge its success?</strong><br><span style="font-size:11px;color:var(--text-subtle)">Reveals political and executive success criteria. Allows IBM to map its solution to city leadership's priorities, not just IT priorities.</span></div></div>
+
+          <div class="divider-label" style="margin:20px 0 16px">Things Not To Miss During The Call</div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div class="alert-item info"><div class="alert-icon">🎯</div><div class="alert-content"><h4>Ask about CISO separately</h4><p>Patricia Liu has independent security budget. Request a follow-on meeting with her specifically for Storage Defender. Do not let this be overlooked in a combined IT meeting.</p></div></div>
+            <div class="alert-item warning"><div class="alert-icon">⚠️</div><div class="alert-content"><h4>Confirm contract vehicle threshold</h4><p>If opportunity is &gt;$1M, confirm whether City Council approval is required. This could add 30–45 days to procurement timeline — affects September 30 close.</p></div></div>
+            <div class="alert-item info"><div class="alert-icon">💡</div><div class="alert-content"><h4>Propose IBM CE POC during the meeting</h4><p>Offering a no-cost Client Engineering proof of concept differentiates IBM from Dell and Pure immediately. Have Ryan Kowalski's contact info ready.</p></div></div>
+            <div class="alert-item urgent"><div class="alert-icon">🔴</div><div class="alert-content"><h4>Do not leave without a next step with a date</h4><p>77 days to fiscal year-end. Meeting must produce a scheduled follow-up (POC kickoff, technical deep dive, or proposal submission date) or the window closes.</p></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- IBM MESSAGING -->
+      <div id="br-messaging" class="htab-panel">
+        <div class="card">
+          <div class="card-title"><span class="dot"></span>Recommended IBM Messaging</div>
+          <div class="value-hypo">
+            <h4>Core IBM Value Statement for City of Austin</h4>
+            <p>"IBM Storage helps governments like Austin consolidate aging infrastructure, eliminate ransomware risk, and power AI-driven citizen services — all within existing budgets and faster than you might expect. We're not asking you to rip-and-replace everything. We're proposing a targeted, high-ROI modernization that addresses your top three documented risks before your fiscal year ends."</p>
+          </div>
+          <div class="grid-2" style="margin-top:16px">
+            <div>
+              <h4 style="font-size:13px;font-weight:600;margin-bottom:10px">FlashSystem Proof Points</h4>
+              <ul style="font-size:12px;color:var(--text-muted);padding-left:16px;line-height:2">
+                <li>10× performance vs. legacy HDD arrays</li>
+                <li>70% rack footprint reduction</li>
+                <li>65% energy reduction vs. comparable capacity</li>
+                <li>6-nines (99.9999%) availability SLA</li>
+                <li>Built-in SafeGuarded Copy cyber vault</li>
+                <li>IBM supports 90+ US government agencies today</li>
+              </ul>
+            </div>
+            <div>
+              <h4 style="font-size:13px;font-weight:600;margin-bottom:10px">Storage Defender Proof Points</h4>
+              <ul style="font-size:12px;color:var(--text-muted);padding-left:16px;line-height:2">
+                <li>Immutable snapshots — cannot be deleted or encrypted</li>
+                <li>AI-powered threat detection with anomaly scoring</li>
+                <li>Sub-4-hour RTO for critical workloads</li>
+                <li>NIST CSF 2.0 aligned</li>
+                <li>State of Georgia deployed in 45 days (reference available)</li>
+                <li>Covers on-prem, hybrid, and cloud workloads</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUCCESS STORIES -->
+      <div id="br-stories" class="htab-panel">
+        <div class="card">
+          <div class="card-title"><span class="dot" style="background:var(--success)"></span>Relevant IBM Customer Success Stories</div>
+          <div class="news-item">
+            <div class="news-headline">City of Houston — FlashSystem Data Center Consolidation</div>
+            <div class="news-meta"><span class="tag tag-blue">State &amp; Local Gov</span> <span class="tag tag-teal">Texas</span></div>
+            <div class="news-summary">Houston consolidated 4 aging storage arrays into 2 FlashSystem 9500 nodes, reducing energy consumption by 62%, eliminating $2.1M in maintenance costs, and improving backup performance 8×. Deployed in 60 days within a single fiscal year.</div>
+            <div class="news-ibm-insight">Use this: Same state, same government segment, same aging infrastructure challenge. Near-direct peer reference.</div>
+          </div>
+          <div class="news-item">
+            <div class="news-headline">State of Georgia CISO — IBM Storage Defender Deployment</div>
+            <div class="news-meta"><span class="tag tag-purple">Cyber Resilience</span> <span class="tag tag-orange">State Gov</span></div>
+            <div class="news-summary">Georgia CISO deployed Storage Defender across 12 state agencies following a ransomware near-miss. Immutable vault capability established in 45 days. First real ransomware attack 6 months later resulted in zero data loss and 2.5-hour recovery vs. estimated 3-week manual recovery.</div>
+            <div class="news-ibm-insight">Use this: Directly addresses Patricia Liu's ransomware mandate. Real incident, real outcome, peer government segment.</div>
+          </div>
+          <div class="news-item">
+            <div class="news-headline">University of Michigan — IBM Storage Scale AI Platform</div>
+            <div class="news-meta"><span class="tag tag-teal">Higher Education</span> <span class="tag tag-purple">AI Platform</span></div>
+            <div class="news-summary">UM deployed Storage Scale as the data foundation for their AI research computing platform, supporting 50+ concurrent AI/ML workloads with a single unified namespace. 85% reduction in data movement overhead for AI training pipelines.</div>
+            <div class="news-ibm-insight">Use this: Analogous AI platform initiative. Bridges Storage Scale to Austin's AI platform plans with a peer academic institution (relevant to Austin's tech-forward identity).</div>
+          </div>
+        </div>
+      </div>
+    </div><!-- end view-briefing -->
+
+
+    <!-- ══════════════════════════════════════════
+         VIEW: BUDGET & BUYING SIGNALS
+    ══════════════════════════════════════════ -->
+    <div id="view-budget" class="view">
+      <div class="page-header">
+        <div class="breadcrumb">City of Austin → <span>Budget &amp; Buying Signals</span></div>
+        <h1>Budget &amp; Buying Intelligence — City of Austin</h1>
+        <p>AI-generated fiscal year analysis and purchasing readiness assessment</p>
+      </div>
+
+      <!-- HEADLINE METRICS -->
+      <div class="grid-4" style="margin-bottom:20px">
+        <div class="score-card">
+          <div class="score-label">Days Until FY End</div>
+          <div class="score-value color-orange" id="daysLeft">77</div>
+          <div class="score-sub">Sep 30, 2025</div>
+        </div>
+        <div class="score-card">
+          <div class="score-label">Budget Status</div>
+          <div style="margin-top:8px"><span class="status-pill pill-green" style="font-size:14px">Active &amp; Approved</span></div>
+          <div class="score-sub">$47M IT Modernization</div>
+        </div>
+        <div class="score-card">
+          <div class="score-label">Funding Availability</div>
+          <div class="score-value color-orange">82</div>
+          <div class="score-sub">High — Year-End Window</div>
+          <div class="score-bar"><div class="score-fill fill-orange" style="width:82%"></div></div>
+        </div>
+        <div class="score-card">
+          <div class="score-label">Buying Readiness</div>
+          <div class="score-value color-green">79</div>
+          <div class="score-sub">Strong — Engage Now</div>
+          <div class="score-bar"><div class="score-fill fill-green" style="width:79%"></div></div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:20px">
+        <div class="card">
+          <div class="card-title"><span class="dot"></span>Fiscal Year Profile</div>
+          <div class="budget-row"><span class="budget-key">Fiscal Year Start</span><span class="budget-val">October 1, 2024</span></div>
+          <div class="budget-row"><span class="budget-key">Fiscal Year End</span><span class="budget-val">September 30, 2025</span></div>
+          <div class="budget-row"><span class="budget-key">Current Quarter</span><span class="budget-val">Q3 FY2025 (Apr–Jun)</span></div>
+          <div class="budget-row"><span class="budget-key">Budget Cycle</span><span class="budget-val">Annual — City Council approved</span></div>
+          <div class="budget-row"><span class="budget-key">Procurement Model</span><span class="budget-val">Competitive bid (&gt;$500K)</span></div>
+          <div class="budget-row"><span class="budget-key">CapEx vs OpEx Preference</span><span class="budget-val">CapEx primary; OpEx for cloud</span></div>
+          <div class="budget-row"><span class="budget-key">IT Budget Est.</span><span class="budget-val">~$120–150M total; $47M modernization</span></div>
+          <div class="budget-row"><span class="budget-key">Council Approval Threshold</span><span class="budget-val">&gt;$1M requires City Council vote</span></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="dot" style="background:var(--success)"></span>AI Budget Readiness Assessment</div>
+          <div class="opp-hypo"><div class="opp-icon">✅</div><div class="opp-text"><h4>Budget is active and approved</h4><p>The $47M IT modernization budget was approved by City Council on July 12, 2025. Funds are available for commitment now.</p></div></div>
+          <div class="opp-hypo"><div class="opp-icon">⏰</div><div class="opp-text"><h4>Year-end spend window is open</h4><p>77 days until September 30 fiscal year-end. Unspent capital budget does not roll over. This creates strong internal urgency to commit to projects.</p></div></div>
+          <div class="opp-hypo"><div class="opp-icon">📋</div><div class="opp-text"><h4>Procurement cycle timing is tight</h4><p>Competitive bid process (&gt;$500K) requires ~30 days. Council approval (&gt;$1M) could add 45 days. IBM must submit proposal by <strong>August 1</strong> at the latest.</p></div></div>
+          <div class="opp-hypo"><div class="opp-icon">🎯</div><div class="opp-text"><h4>Now is the optimal engagement window</h4><p>Urgency (year-end), authority (CIO present tomorrow), and budget (approved) are all aligned. This convergence is rare and time-limited.</p></div></div>
+        </div>
+      </div>
+
+      <!-- FISCAL YEAR TIMELINE -->
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-title"><span class="dot"></span>Fiscal Year Timeline — City of Austin FY2025</div>
+        <div class="timeline-bar">
+          <div class="tl-segment tl-planning" style="width:20%">Budget Planning<br><span style="font-size:9px">May–Jul 2024</span></div>
+          <div class="tl-segment tl-approval" style="width:12%">Approval<br><span style="font-size:9px">Aug–Sep 2024</span></div>
+          <div class="tl-segment tl-purchasing" style="width:55%;position:relative">
+            <div class="tl-marker" style="left:calc(100% * 9/10)"></div>
+            Purchasing Window &amp; Active Budget &nbsp;·&nbsp; Oct 2024 – Sep 2025
+          </div>
+          <div class="tl-segment tl-yearend" style="width:13%">Year-End<br><span style="font-size:9px">Aug–Sep 2025</span></div>
+        </div>
+        <div class="timeline-labels">
+          <span>Oct 2024 — FY Start</span>
+          <span>Jan 2025 — Q2</span>
+          <span>Apr 2025 — Q3</span>
+          <span style="color:var(--warning);font-weight:700">TODAY — Jul 15</span>
+          <span style="color:var(--danger)">Sep 30 — FY END</span>
+        </div>
+        <div style="display:flex;gap:12px;margin-top:12px;flex-wrap:wrap">
+          <span style="font-size:12px;display:flex;align-items:center;gap:5px"><span style="width:12px;height:12px;background:var(--purple);border-radius:2px;display:inline-block"></span>Budget Planning</span>
+          <span style="font-size:12px;display:flex;align-items:center;gap:5px"><span style="width:12px;height:12px;background:var(--accent);border-radius:2px;display:inline-block"></span>Approval Window</span>
+          <span style="font-size:12px;display:flex;align-items:center;gap:5px"><span style="width:12px;height:12px;background:var(--success);border-radius:2px;display:inline-block"></span>Active Purchasing</span>
+          <span style="font-size:12px;display:flex;align-items:center;gap:5px"><span style="width:12px;height:12px;background:var(--danger);border-radius:2px;display:inline-block"></span>Year-End Spend</span>
+          <span style="font-size:12px;display:flex;align-items:center;gap:5px"><span style="width:12px;height:12px;background:var(--warning);border-radius:2px;display:inline-block"></span>Today</span>
+        </div>
+      </div>
+
+      <!-- PRODUCT TIMING RECOMMENDATIONS -->
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--purple)"></span>IBM Seller Engagement Calendar</div>
+        <table class="data-table">
+          <thead><tr><th>IBM Solution</th><th>Recommended Engagement</th><th>Recommended Proposal</th><th>Rationale</th></tr></thead>
+          <tbody>
+            <tr><td><strong>IBM FlashSystem</strong></td><td><span class="status-pill pill-green">NOW — This Week</span></td><td>By Aug 1, 2025</td><td>Year-end capital budget. Primary opportunity. Don't delay.</td></tr>
+            <tr><td><strong>IBM Storage Defender</strong></td><td><span class="status-pill pill-green">NOW — This Week</span></td><td>By Aug 1, 2025</td><td>CISO urgency. Independent security budget. Parallel track.</td></tr>
+            <tr><td><strong>IBM Storage Scale</strong></td><td><span class="status-pill pill-blue">Jul–Aug 2025</span></td><td>Sep 2025 or FY2026</td><td>AI platform budget still in planning. Plant seed now, close next FY.</td></tr>
+            <tr><td><strong>IBM Fusion HCI</strong></td><td><span class="status-pill pill-purple">FY2026 Planning</span></td><td>FY2026 Q1</td><td>Data center consolidation study not yet complete. Budget TBD.</td></tr>
+            <tr><td><strong>Executive Briefing</strong></td><td><span class="status-pill pill-green">This Week</span></td><td>—</td><td>CIO present tomorrow. Optimal timing for executive alignment.</td></tr>
+            <tr><td><strong>IBM CE POC</strong></td><td><span class="status-pill pill-green">Propose Tomorrow</span></td><td>Start Aug 2025</td><td>No-cost differentiator. Offer during tomorrow's meeting.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div><!-- end view-budget -->
+
+
+    <!-- ══════════════════════════════════════════
+         VIEW: MEETING PREP
+    ══════════════════════════════════════════ -->
+    <div id="view-meeting" class="view">
+      <div class="page-header">
+        <div class="breadcrumb">City of Austin → <span>Meeting Preparation Center</span></div>
+        <h1>Meeting Preparation Center</h1>
+        <p>City of Austin — Infrastructure Modernization Review &nbsp;·&nbsp; Jul 16, 2025 10:00 AM CST</p>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:20px">
+        <div class="card">
+          <div class="card-title"><span class="dot"></span>Meeting Objective</div>
+          <div class="exec-highlight" style="margin:0">Establish IBM Storage as the preferred partner for the City of Austin's $47M IT modernization program by demonstrating a clear path to solving their top three documented pain points — aging infrastructure, ransomware risk, and AI data readiness — with a concrete proposal tied to fiscal year-end budget availability.</div>
+          <div style="margin-top:14px">
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px">Desired Outcomes</div>
+            <ul style="font-size:13px;color:var(--text);padding-left:18px;line-height:2">
+              <li>Confirm $47M budget scope and storage allocation</li>
+              <li>Identify FlashSystem as preferred refresh path</li>
+              <li>Secure CISO follow-on meeting for Storage Defender</li>
+              <li>Propose IBM CE no-cost POC — get verbal commitment</li>
+              <li>Schedule proposal submission date (target: August 1)</li>
+            </ul>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="dot" style="background:var(--warning)"></span>Meeting Prep Checklist</div>
+          <div class="checklist-item">
+            <div class="check-box checked" onclick="toggleCheck(this)">✓</div>
+            <div class="check-text done">Read this briefing document (2-min brief)</div>
+          </div>
+          <div class="checklist-item">
+            <div class="check-box checked" onclick="toggleCheck(this)">✓</div>
+            <div class="check-text done">Review City Council IT budget approval (Jul 12 news)</div>
+          </div>
+          <div class="checklist-item">
+            <div class="check-box checked" onclick="toggleCheck(this)">✓</div>
+            <div class="check-text done">Review stakeholder profiles (Reyes, Kim, Webb, Liu)</div>
+          </div>
+          <div class="checklist-item">
+            <div class="check-box" onclick="toggleCheck(this)"></div>
+            <div class="check-text">Load FlashSystem 9500 vs. Dell EMC competitive deck</div>
+          </div>
+          <div class="checklist-item">
+            <div class="check-box" onclick="toggleCheck(this)"></div>
+            <div class="check-text">Pull City of Houston FlashSystem success story PDF</div>
+          </div>
+          <div class="checklist-item">
+            <div class="check-box" onclick="toggleCheck(this)"></div>
+            <div class="check-text">Confirm Ryan Kowalski (CE) availability for POC proposal</div>
+          </div>
+          <div class="checklist-item">
+            <div class="check-box" onclick="toggleCheck(this)"></div>
+            <div class="check-text">Prepare ROI model — FlashSystem energy savings vs. current</div>
+          </div>
+          <div class="checklist-item">
+            <div class="check-box" onclick="toggleCheck(this)"></div>
+            <div class="check-text">Confirm procurement vehicle threshold ($500K / $1M)</div>
+          </div>
+          <div class="checklist-item">
+            <div class="check-box" onclick="toggleCheck(this)"></div>
+            <div class="check-text">Block follow-up time Aug 1 for proposal submission</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><span class="dot" style="background:var(--purple)"></span>Customer Priorities (Confirmed)</div>
+          <div class="opp-hypo"><div class="opp-icon">🏗</div><div class="opp-text"><h4>Priority 1: Data Center Consolidation</h4><p>Formally listed in the $47M modernization program. Budget approved. Timeline: FY2025 delivery expected.</p></div></div>
+          <div class="opp-hypo"><div class="opp-icon">🛡</div><div class="opp-text"><h4>Priority 2: Cyber Resilience</h4><p>CISO-driven, post-audit finding. Independent security budget may apply. Urgent posture driven by TX peer incidents.</p></div></div>
+          <div class="opp-hypo"><div class="opp-icon">🤖</div><div class="opp-text"><h4>Priority 3: AI Platform Enablement</h4><p>311 AI pilot success driving expansion. Data infrastructure gap not yet formally budgeted but likely FY2026 priority.</p></div></div>
+          <div class="opp-hypo"><div class="opp-icon">♻</div><div class="opp-text"><h4>Priority 4: Sustainability / Energy</h4><p>Climate Equity Plan mandate. Storage energy reduction is measurable, council-reportable metric.</p></div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="dot" style="background:var(--teal)"></span>Opportunity Hypotheses</div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div style="padding:10px;background:var(--accent-light);border-radius:var(--radius);border-left:3px solid var(--accent)">
+              <div style="font-size:12px;font-weight:700;color:var(--accent)">Hypothesis 1 — FlashSystem Refresh</div>
+              <div style="font-size:12px;color:var(--text);margin-top:2px">City will purchase 1–2 FlashSystem 9500 nodes to replace end-of-support EMC VNX before FY end. Est. $1.2–1.8M.</div>
+            </div>
+            <div style="padding:10px;background:var(--purple-light);border-radius:var(--radius);border-left:3px solid var(--purple)">
+              <div style="font-size:12px;font-weight:700;color:var(--purple)">Hypothesis 2 — Storage Defender (CISO Track)</div>
+              <div style="font-size:12px;color:var(--text);margin-top:2px">CISO will independently fund Storage Defender for ransomware protection. Est. $300–600K. Parallel deal.</div>
+            </div>
+            <div style="padding:10px;background:var(--teal-light);border-radius:var(--radius);border-left:3px solid var(--teal)">
+              <div style="font-size:12px;font-weight:700;color:var(--teal)">Hypothesis 3 — Storage Scale (FY2026)</div>
+              <div style="font-size:12px;color:var(--text);margin-top:2px">AI Platform budget will include Storage Scale in FY2026 planning cycle. Plant seed now; close Oct–Dec 2025.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div><!-- end view-meeting -->
+
+
+    <!-- ══════════════════════════════════════════
+         VIEW: NEWS & EVENTS
+    ══════════════════════════════════════════ -->
+    <div id="view-news" class="view">
+      <div class="page-header">
+        <div class="breadcrumb">City of Austin → <span>News &amp; Events</span></div>
+        <h1>Recent News &amp; Events — City of Austin</h1>
+        <p>Last 90 days &nbsp;·&nbsp; AI-summarized with IBM Storage relevance analysis</p>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+        <div class="news-item">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div class="news-headline">City Council Approves $47M Technology Modernization Package</div>
+            <span class="tag tag-orange">HIGH RELEVANCE</span>
+          </div>
+          <div class="news-meta"><span class="tag tag-blue">Budget News</span> <span>📅 Jul 12, 2025</span> <span>Source: Austin American-Statesman</span></div>
+          <div class="news-summary">Austin City Council voted 8–3 to approve a $47 million technology modernization package as part of the FY2025 capital budget amendment. The package includes $18M for data center infrastructure, $12M for cybersecurity enhancements, $9M for AI-powered service delivery, and $8M for network modernization. CIO David Reyes stated the investment would "transform how Austin delivers services to 1 million residents."</div>
+          <div class="news-ibm-insight">IBM Insight: This is the primary budget event IBM has been waiting for. $18M data center + $12M security = $30M directly addressable by IBM FlashSystem + Storage Defender. Engage immediately — competition will move fast.</div>
+        </div>
+        <div class="news-item">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div class="news-headline">Austin 311 AI Pilot Reports 40% Call Deflection Rate in First 30 Days</div>
+            <span class="tag tag-purple">MEDIUM RELEVANCE</span>
+          </div>
+          <div class="news-meta"><span class="tag tag-purple">AI Initiative</span> <span>📅 Jul 8, 2025</span> <span>Source: Smart Cities Magazine</span></div>
+          <div class="news-summary">Austin's AI-powered 311 system, launched June 2025, handled 40% of inbound service requests autonomously in its first 30 days. The system processes 15,000+ daily interactions, generating approximately 2TB of new conversation and interaction data per week. Deputy CTO Sarah Kim credited the pilot as a blueprint for citywide AI expansion.</div>
+          <div class="news-ibm-insight">IBM Insight: 2TB/week × 52 weeks = 100TB+ annual unstructured data growth from one AI pilot alone. This is a compelling IBM Storage Scale proof point — existing NAS cannot sustain this trajectory.</div>
+        </div>
+        <div class="news-item">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div class="news-headline">Neighboring TX Municipality Hit by Ransomware, 3-Week Recovery</div>
+            <span class="tag tag-danger">HIGH RELEVANCE</span>
+          </div>
+          <div class="news-meta"><span class="tag tag-danger">Security Alert</span> <span>📅 Jun 28, 2025</span> <span>Source: Texas Tribune</span></div>
+          <div class="news-summary">A major Texas municipality (population 350,000) experienced a ransomware attack encrypting 85% of government IT systems including police records and water utility controls. Recovery took 22 days and cost an estimated $14M in remediation, overtime, and lost productivity. The city had no immutable backup capability.</div>
+          <div class="news-ibm-insight">IBM Insight: Austin CISO Patricia Liu will have read this. This is the strongest possible reason to have a Storage Defender conversation. Use this reference directly — "This is exactly what Storage Defender prevents."</div>
+        </div>
+        <div class="news-item">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div class="news-headline">Austin Releases Annual IT Infrastructure Health Report — Storage Flagged</div>
+            <span class="tag tag-orange">HIGH RELEVANCE</span>
+          </div>
+          <div class="news-meta"><span class="tag tag-warning">Infrastructure</span> <span>📅 Jun 15, 2025</span> <span>Source: City of Austin Open Data</span></div>
+          <div class="news-summary">Austin's annual IT health report flagged primary block storage as "critical risk" due to end-of-support status, and identified backup infrastructure as "insufficient for current threat landscape." The report recommended $15–25M investment in storage modernization as highest infrastructure priority for FY2026 planning.</div>
+          <div class="news-ibm-insight">IBM Insight: Internal documentation confirms the pain points IBM was going to introduce. This makes the conversation much easier — the customer already knows they have a storage problem. IBM now needs to be the best solution, not identify the problem.</div>
+        </div>
+        <div class="news-item">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div class="news-headline">Austin Joins US Climate Smart Government Initiative</div>
+            <span class="tag tag-teal">MEDIUM RELEVANCE</span>
+          </div>
+          <div class="news-meta"><span class="tag tag-teal">Sustainability</span> <span>📅 May 22, 2025</span> <span>Source: City of Austin Press Release</span></div>
+          <div class="news-summary">Austin became one of 12 US cities to join the Climate Smart Government Initiative, committing to achieve net-zero data center energy by 2030 and a 30% energy reduction in IT infrastructure by 2027. Mayor Kirk Watson signed the pledge at a national conference of mayors.</div>
+          <div class="news-ibm-insight">IBM Insight: FlashSystem's 65% energy reduction story is now a politically mandated requirement, not just a nice-to-have. This elevates storage modernization from IT decision to executive and political priority.</div>
+        </div>
+      </div>
+    </div><!-- end view-news -->
+
+
+    <!-- ══════════════════════════════════════════
+         VIEW: GEOGRAPHY
+    ══════════════════════════════════════════ -->
+    <div id="view-geography" class="view">
+      <div class="page-header">
+        <div class="breadcrumb">City of Austin → <span>Geography &amp; Market Insights</span></div>
+        <h1>Geography &amp; Market Insights</h1>
+        <p>Regional context, regulatory landscape, and market dynamics</p>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-title"><span class="dot"></span>Geographic Profile</div>
+          <table class="data-table">
+            <tr><td style="color:var(--text-muted)">Region</td><td>Southwest</td></tr>
+            <tr><td style="color:var(--text-muted)">State</td><td>Texas</td></tr>
+            <tr><td style="color:var(--text-muted)">Market Segment</td><td>State &amp; Local Government</td></tr>
+            <tr><td style="color:var(--text-muted)">IBM Territory</td><td>Southwest Public Market</td></tr>
+            <tr><td style="color:var(--text-muted)">Operating Locations</td><td>Austin (primary), 6 district offices</td></tr>
+            <tr><td style="color:var(--text-muted)">Data Center Sites</td><td>Downtown Austin, North Austin + Colo</td></tr>
+            <tr><td style="color:var(--text-muted)">Population Served</td><td>~1.0 Million</td></tr>
+            <tr><td style="color:var(--text-muted)">Growth Rate</td><td>2.5% annually (high growth city)</td></tr>
+          </table>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="dot" style="background:var(--danger)"></span>Regulatory Considerations</div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div class="tag tag-blue" style="display:flex">Texas Public Information Act (Open Records)</div>
+            <div class="tag tag-blue" style="display:flex">Texas Cybersecurity Framework (DIR)</div>
+            <div class="tag tag-blue" style="display:flex">CJIS — Criminal Justice Information</div>
+            <div class="tag tag-blue" style="display:flex">HIPAA — Public Health Department</div>
+            <div class="tag tag-blue" style="display:flex">NERC CIP — Austin Energy</div>
+            <div class="tag tag-blue" style="display:flex">FedRAMP (cloud workloads)</div>
+            <div class="tag tag-blue" style="display:flex">FISMA — Federal grant recipients</div>
+          </div>
+          <div style="margin-top:12px;font-size:12px;color:var(--text-muted);line-height:1.6">Multiple regulatory frameworks require robust data protection, immutability, and audit trails — all native IBM Storage capabilities that should be emphasized in the proposal.</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="dot" style="background:var(--success)"></span>Market Trends Affecting Austin</div>
+          <div class="opp-hypo"><div class="opp-icon">📈</div><div class="opp-text"><h4>Rapid Population Growth</h4><p>Austin added 30K+ residents in 2024. Data demands on city systems growing 18% annually.</p></div></div>
+          <div class="opp-hypo"><div class="opp-icon">🤖</div><div class="opp-text"><h4>AI in Government Mandate</h4><p>Texas DIR AI guidance released May 2025. State agencies expected to deploy AI by 2026.</p></div></div>
+          <div class="opp-hypo"><div class="opp-icon">🛡</div><div class="opp-text"><h4>TX State Cybersecurity Mandate</h4><p>HB 3834 requires all TX municipalities to implement cyber resilience plans by Dec 2025.</p></div></div>
+          <div class="opp-hypo"><div class="opp-icon">💼</div><div class="opp-text"><h4>Tech Employer Concentration</h4><p>Austin hosts Dell, Apple, Tesla, Oracle HQs. IT talent expectations are among highest in US local gov.</p></div></div>
+        </div>
+      </div>
+    </div><!-- end view-geography -->
+
+
+    <!-- ══════════════════════════════════════════
+         VIEW: AI COPILOT
+    ══════════════════════════════════════════ -->
+    <div id="view-copilot" class="view">
+      <div class="page-header">
+        <div class="breadcrumb">Tools → <span>AI Copilot</span></div>
+        <h1>✦ AI Copilot — IBM Storage Intelligence</h1>
+        <p>Ask anything about your accounts, opportunities, or IBM Storage positioning</p>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <div class="copilot-chat">
+            <div class="chat-suggestions">
+              <span class="chat-pill" onclick="sendPill(this)">Give me a 2-min briefing on Austin</span>
+              <span class="chat-pill" onclick="sendPill(this)">How should I position FlashSystem?</span>
+              <span class="chat-pill" onclick="sendPill(this)">What questions should I ask tomorrow?</span>
+              <span class="chat-pill" onclick="sendPill(this)">Do they have budget available?</span>
+              <span class="chat-pill" onclick="sendPill(this)">What pain points does Austin have?</span>
+              <span class="chat-pill" onclick="sendPill(this)">Compare IBM Storage Defender vs. Veeam</span>
+            </div>
+            <div class="chat-messages" id="chatMessages">
+              <div class="chat-msg">
+                <div class="chat-avatar avatar-ai">AI</div>
+                <div class="chat-bubble bubble-ai">Hello Jorge 👋 I'm your IBM Storage AI Copilot. I have full context on all your accounts, IBM Storage solutions, and current market intelligence.<br><br>You have a meeting with <strong>City of Austin</strong> tomorrow at 10:00 AM. Would you like a briefing, or do you have a specific question?</div>
+              </div>
+            </div>
+            <div class="chat-input-row">
+              <textarea class="chat-input" id="chatInput" placeholder="Ask me anything about your accounts or IBM Storage…" rows="1" onkeydown="handleChatKey(event)"></textarea>
+              <button class="chat-send" onclick="sendChat()">➤</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>AI Copilot Capabilities</div>
+            <ul style="font-size:13px;color:var(--text-muted);padding-left:18px;line-height:2.2">
+              <li>Generate a 2-minute customer briefing</li>
+              <li>Surface relevant pain points for any account</li>
+              <li>Recommend IBM Storage solutions by use case</li>
+              <li>Draft discovery questions tailored to a customer</li>
+              <li>Explain how to position any IBM Storage product</li>
+              <li>Assess budget and buying readiness</li>
+              <li>Summarize recent news and explain IBM relevance</li>
+              <li>Compare IBM solutions vs. competitors</li>
+              <li>Build a meeting prep plan in seconds</li>
+              <li>Generate executive email drafts</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot" style="background:var(--success)"></span>Quick Answers — City of Austin</div>
+            <div class="budget-row"><span class="budget-key">Is budget available?</span><span class="status-pill pill-green">Yes — $47M approved</span></div>
+            <div class="budget-row"><span class="budget-key">Best time to propose?</span><span class="status-pill pill-orange">Now — 77 days to FY end</span></div>
+            <div class="budget-row"><span class="budget-key">Top pain point?</span><span class="budget-val">Aging storage + ransomware risk</span></div>
+            <div class="budget-row"><span class="budget-key">Lead solution?</span><span class="budget-val">FlashSystem 9500 (91% fit)</span></div>
+            <div class="budget-row"><span class="budget-key">Key decision maker?</span><span class="budget-val">Marcus Webb (Infra Director)</span></div>
+          </div>
+        </div>
+      </div>
+    </div><!-- end view-copilot -->
+
+
+    <!-- ══════════════════════════════════════════
+         VIEW: DAILY ALERTS
+    ══════════════════════════════════════════ -->
+    <div id="view-alerts" class="view">
+      <div class="page-header">
+        <div class="breadcrumb">Tools → <span>Daily Alerts</span></div>
+        <h1>Daily Alerts &amp; Intelligence Feed</h1>
+        <p>Jul 15, 2025 &nbsp;·&nbsp; 3 new alerts requiring attention</p>
+      </div>
+
+      <div class="divider-label">🔴 Urgent (1)</div>
+      <div class="alert-item urgent">
+        <div class="alert-icon">🚨</div>
+        <div class="alert-content">
+          <h4>City of Austin — Meeting TOMORROW 10:00 AM CST</h4>
+          <p>Infrastructure Modernization Review with CIO David Reyes, Deputy CTO Sarah Kim, IT Director Marcus Webb. Briefing package ready. 77 days until fiscal year-end.</p>
+          <div class="alert-time">Action Required: Review briefing and confirm attendees</div>
+        </div>
+        <button class="btn btn-primary" style="margin-left:auto;flex-shrink:0" onclick="showView('briefing')">Open Briefing</button>
+      </div>
+
+      <div class="divider-label">⚠️ Important (2)</div>
+      <div class="alert-item warning">
+        <div class="alert-icon">📰</div>
+        <div class="alert-content">
+          <h4>City of Austin — $47M IT Budget Approved (Jul 12)</h4>
+          <p>City Council approved $47M technology modernization package. Includes $18M data center infrastructure, $12M cybersecurity. Directly addressable by IBM FlashSystem + Storage Defender.</p>
+          <div class="alert-time">Jul 12, 2025 · Austin American-Statesman</div>
+        </div>
+      </div>
+      <div class="alert-item warning">
+        <div class="alert-icon">🛡</div>
+        <div class="alert-content">
+          <h4>Texas Municipality Ransomware Attack — 22-Day Recovery</h4>
+          <p>Peer municipality ransomware incident. No immutable backup — 22-day recovery. CISO Patricia Liu at Austin will be aware. High-urgency Storage Defender conversation trigger.</p>
+          <div class="alert-time">Jun 28, 2025 · Texas Tribune</div>
+        </div>
+      </div>
+
+      <div class="divider-label">ℹ️ Informational</div>
+      <div class="alert-item info">
+        <div class="alert-icon">🤖</div>
+        <div class="alert-content">
+          <h4>Austin 311 AI Pilot — 40% Deflection Rate Reported</h4>
+          <p>AI pilot success driving expansion plans. Growing unstructured data workload. IBM Storage Scale opportunity signal for FY2026 AI Platform budget.</p>
+          <div class="alert-time">Jul 8, 2025 · Smart Cities Magazine</div>
+        </div>
+      </div>
+      <div class="alert-item info">
+        <div class="alert-icon">📅</div>
+        <div class="alert-content">
+          <h4>University of Texas at Austin — Meeting Jul 22</h4>
+          <p>UT Austin HPC and research storage discussion scheduled. Briefing package will auto-generate 24 hours before. IBM Storage Scale and FlashSystem research computing POC opportunity.</p>
+          <div class="alert-time">Meeting in 7 days · Prepare briefing by Jul 21</div>
+        </div>
+      </div>
+      <div class="alert-item">
+        <div class="alert-icon">📊</div>
+        <div class="alert-content">
+          <h4>Texas DIR — AI Guidance for State Agencies Released</h4>
+          <p>Texas Department of Information Resources published new AI implementation guidance. All TX state and local agencies expected to deploy AI workloads by 2026. Creates IBM Storage Scale pipeline across entire TX public market territory.</p>
+          <div class="alert-time">Jul 10, 2025 · Texas DIR</div>
+        </div>
+      </div>
+    </div><!-- end view-alerts -->
+
+
+    <!-- ══════════════════════════════════════════
+         VIEW: MY CUSTOMERS
+    ══════════════════════════════════════════ -->
+    <div id="view-customers" class="view">
+      <div class="page-header">
+        <div class="breadcrumb">Tools → <span>My Accounts</span></div>
+        <h1>My Active Accounts</h1>
+        <p>Southwest Region · Public Market · 12 active accounts</p>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div class="customer-card" onclick="showView('overview')">
+          <div class="cust-logo">CA</div>
+          <div class="cust-info">
+            <div class="cust-name">City of Austin</div>
+            <div class="cust-sub">State &amp; Local Gov · Austin TX · $5.1B budget · Meeting Tomorrow</div>
+            <div class="cust-tags"><span class="tag tag-orange">Meeting Tomorrow</span><span class="tag tag-green">High Opportunity</span><span class="tag tag-blue">FY Year-End</span></div>
+          </div>
+          <div class="cust-meta"><div class="cust-score">87</div><div class="cust-meeting">Opp. Score</div></div>
+        </div>
+        <div class="customer-card">
+          <div class="cust-logo" style="background:var(--purple)">UT</div>
+          <div class="cust-info">
+            <div class="cust-name">University of Texas at Austin</div>
+            <div class="cust-sub">Higher Education · Austin TX · 50K students &amp; staff · Meeting Jul 22</div>
+            <div class="cust-tags"><span class="tag tag-purple">HPC &amp; Research</span><span class="tag tag-teal">AI Initiative</span></div>
+          </div>
+          <div class="cust-meta"><div class="cust-score" style="color:var(--purple)">74</div><div class="cust-meeting">Opp. Score</div></div>
+        </div>
+        <div class="customer-card">
+          <div class="cust-logo" style="background:var(--teal)">TX</div>
+          <div class="cust-info">
+            <div class="cust-name">Texas Department of Transportation</div>
+            <div class="cust-sub">State Gov · Austin TX · 12K employees · Meeting Jul 29</div>
+            <div class="cust-tags"><span class="tag tag-blue">Infrastructure</span><span class="tag tag-warning">Budget Planning</span></div>
+          </div>
+          <div class="cust-meta"><div class="cust-score" style="color:var(--teal)">68</div><div class="cust-meeting">Opp. Score</div></div>
+        </div>
+        <div class="customer-card">
+          <div class="cust-logo" style="background:#6b7280">SA</div>
+          <div class="cust-info">
+            <div class="cust-name">City of San Antonio</div>
+            <div class="cust-sub">State &amp; Local Gov · San Antonio TX · 1.5M residents</div>
+            <div class="cust-tags"><span class="tag tag-gray">No Meeting Scheduled</span><span class="tag tag-green">Active Opportunity</span></div>
+          </div>
+          <div class="cust-meta"><div class="cust-score" style="color:#6b7280">61</div><div class="cust-meeting">Opp. Score</div></div>
+        </div>
+        <div class="customer-card">
+          <div class="cust-logo" style="background:#8a3800">TH</div>
+          <div class="cust-info">
+            <div class="cust-name">Texas Health &amp; Human Services</div>
+            <div class="cust-sub">State Gov · Austin TX · Healthcare &amp; Social Services</div>
+            <div class="cust-tags"><span class="tag tag-danger">HIPAA</span><span class="tag tag-blue">Data Protection</span></div>
+          </div>
+          <div class="cust-meta"><div class="cust-score" style="color:#8a3800">57</div><div class="cust-meeting">Opp. Score</div></div>
+        </div>
+      </div>
+    </div><!-- end view-customers -->
+
+  </main>
+</div>
+
+<!-- FOOTER -->
+<div style="text-align:center;padding:14px;font-size:11px;color:var(--text-subtle);border-top:1px solid var(--border);background:var(--surface);flex-shrink:0">
+  Client Intel Hub &nbsp;·&nbsp; IBM Storage Brand Technical Sales &nbsp;·&nbsp; Powered by IBM watsonx &nbsp;·&nbsp; Internal Use Only &nbsp;·&nbsp; Made with IBM Bob
+</div>
+
+<script>
+// ── VIEW SWITCHING ──
+function showView(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.sidebar-item').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById('view-' + id);
+  if (el) el.classList.add('active');
+  document.querySelectorAll('.sidebar-item').forEach(s => {
+    if (s.getAttribute('onclick') && s.getAttribute('onclick').includes("'" + id + "'")) {
+      s.classList.add('active');
+    }
+  });
+  document.querySelector('.main-content').scrollTop = 0;
+}
+
+// ── HORIZONTAL TAB SWITCHING ──
+function switchHTab(clicked, panelId) {
+  const parent = clicked.closest('.htabs-nav');
+  parent.querySelectorAll('.htab-item').forEach(t => t.classList.remove('active'));
+  clicked.classList.add('active');
+  const container = parent.nextElementSibling;
+  let sibling = container;
+  while (sibling) {
+    if (sibling.classList && sibling.classList.contains('htab-panel')) sibling.classList.remove('active');
+    sibling = sibling.nextElementSibling;
+  }
+  const target = document.getElementById(panelId);
+  if (target) target.classList.add('active');
+}
+
+// ── THEME TOGGLE ──
+function toggleTheme() {
+  const html = document.documentElement;
+  html.setAttribute('data-theme', html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+}
+
+// ── CHECKLIST TOGGLE ──
+function toggleCheck(box) {
+  box.classList.toggle('checked');
+  box.textContent = box.classList.contains('checked') ? '✓' : '';
+  const textEl = box.nextElementSibling;
+  if (textEl) textEl.classList.toggle('done', box.classList.contains('checked'));
+}
+
+// ── COUNTDOWN TIMER ──
+function updateCountdown() {
+  const target = new Date();
+  target.setDate(target.getDate() + (target.getHours() < 10 ? 0 : 1));
+  target.setHours(10, 0, 0, 0);
+  if (new Date() >= target) target.setDate(target.getDate() + 1);
+  const now = new Date();
+  const diff = target - now;
+  const h = String(Math.floor(diff / 3600000)).padStart(2, '0');
+  const m = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
+  const s = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
+  const str = h + ':' + m + ':' + s;
+  ['meetingCountdown', 'cd2'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = str;
+  });
+}
+setInterval(updateCountdown, 1000);
+updateCountdown();
+
+// ── AI COPILOT ──
+const responses = {
+  'austin': 'City of Austin has a $47M approved IT modernization budget, 77 days until fiscal year-end (Sep 30), and end-of-support EMC storage. Top opportunity: FlashSystem 9500 + Storage Defender. Meeting tomorrow at 10 AM with CIO David Reyes. Buying readiness score: 79/100. <strong>Propose now.</strong>',
+  'flashsystem': 'Position FlashSystem 9500 for Austin as: (1) Replace end-of-support EMC VNX — no security risk, no maintenance cost. (2) 10× performance for AI/311 workloads. (3) 65% energy reduction — hits Climate Equity Plan targets. (4) Built-in SafeGuarded Copy for cyber vault. Lead with the $18M data center budget line in the $47M package.',
+  'question': 'Top questions for tomorrow: <br>1. "What is your storage refresh timeline and budget envelope for the consolidation project?" <br>2. "How confident are you in your ransomware recovery capability given recent TX incidents?" <br>3. "What data infrastructure are you planning for the AI platform expansion?" <br>4. "How are you tracking energy reduction targets for the Climate Equity Plan?" <br>5. "What will council use to measure success of the $47M program?"',
+  'budget': 'Austin has STRONG budget availability: $47M approved Jul 12 by City Council. $18M allocated to data center infrastructure, $12M to cybersecurity. 77 days until Sep 30 fiscal year-end — unspent CapEx does not roll over. Buying Readiness Score: 79/100. <strong>This is a year-end spend window. Propose by August 1 at the latest.</strong>',
+  'pain': "Austin's top pain points: <br>1. <strong>End-of-support storage</strong> — EMC VNX beyond EOS, no patches, no support <br>2. <strong>Ransomware vulnerability</strong> — no immutable backup, CISO-level urgency <br>3. <strong>AI data infrastructure gap</strong> — 311 AI generating 2TB/week, NAS can't handle it <br>4. <strong>Energy/sustainability</strong> — storage consuming 40% more energy than peer cities <br>5. <strong>Aging backup</strong> — Veeam + tape, insufficient for current threat landscape",
+  'defender': 'IBM Storage Defender vs Veeam for Austin: Veeam provides backup but NOT immutable vault protection — ransomware that targets backup infrastructure (increasingly common) can still encrypt Veeam repositories. Storage Defender adds an AI-powered threat detection layer + true immutable snapshots that no admin or attacker can delete. For public safety and utilities data in Austin, this distinction matters legally (CJIS, HIPAA) and operationally. Position Defender as the "insurance policy on top of Veeam," not a replacement.',
+  'default': "I have full context on the City of Austin account. You have a meeting tomorrow at 10 AM. Their $47M IT budget is approved and active. The top opportunity is a FlashSystem 9500 refresh estimated at $1.2–2.4M, with a parallel Storage Defender opportunity for the CISO. What would you like to know?"
+};
+
+function getResponse(msg) {
+  const m = msg.toLowerCase();
+  if (m.includes('austin') || m.includes('briefing') || m.includes('2 min') || m.includes('2-min')) return responses['austin'];
+  if (m.includes('flashsystem') || m.includes('flash system') || m.includes('position')) return responses['flashsystem'];
+  if (m.includes('question') || m.includes('ask')) return responses['question'];
+  if (m.includes('budget') || m.includes('fiscal') || m.includes('buying')) return responses['budget'];
+  if (m.includes('pain') || m.includes('challenge') || m.includes('problem')) return responses['pain'];
+  if (m.includes('defender') || m.includes('veeam') || m.includes('compare') || m.includes('ransomware')) return responses['defender'];
+  return responses['default'];
+}
+
+function appendMsg(text, isUser) {
+  const msgs = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'chat-msg' + (isUser ? ' user' : '');
+  div.innerHTML = '<div class="chat-avatar ' + (isUser ? 'avatar-user' : 'avatar-ai') + '">' + (isUser ? 'JM' : 'AI') + '</div>' +
+    '<div class="chat-bubble ' + (isUser ? 'bubble-user' : 'bubble-ai') + '">' + text + '</div>';
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function sendChat() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text) return;
+  appendMsg(text, true);
+  input.value = '';
+  setTimeout(() => appendMsg(getResponse(text), false), 600);
+}
+
+function sendPill(pill) {
+  document.getElementById('chatInput').value = pill.textContent;
+  sendChat();
+}
+
+function handleChatKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); }
+}
+</script>
+</body>
+</html>
